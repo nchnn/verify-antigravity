@@ -91,4 +91,9 @@ desktop.ini
 *.bak
 *.swp
 *~
+*.sqlite
+*.sqlite3
+*.db
+.agents/
+skills-lock.json
 
