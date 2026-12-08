@@ -1,7 +1,7 @@
 <!--
 File: README.md
 Created: 2026-09-13 12:01 AM
-Last Modified: 2026-09-14 02:18 AM
+Last Modified: 2026-12-08 07:45 PM
 -->
 
 # Antigravity Account Verification Suite - How to Use
@@ -151,3 +151,18 @@ If you ever want to run verification without extracting tokens, pass `--no-extra
 ```powershell
 python main.py --no-extract-tokens
 ```
+
+---
+
+## 7. Localhost Web Control Panel
+
+Launch the browser-based control panel (bound strictly to `127.0.0.1`):
+```powershell
+python main.py --web
+```
+
+Optional flags:
+- `--port 8080`: Use a custom port (default `8000`; OAuth callback port `19876` remains separate).
+- `--no-open`: Start the server without automatically opening your browser.
+
+Inside the Web UI you can manage `accounts.txt` (with automatic `@gmail.com` completion for bare usernames), run/stop batch or single-account verification with live WebSocket logs and interactive QR/validation banners, validate/refresh tokens and sync to `9router`, browse `audit_history/` snapshots, inspect `chrome_profiles/`, and edit `.env` settings live.

@@ -1,15 +1,24 @@
 
+import os
 import re
+import sys
+import math
 import time
 import json
+import shutil
 import logging
+import threading
 from pathlib import Path
-from typing import Optional, Union, Any
+from typing import Optional, Union, Any, Tuple
 import undetected_chromedriver as uc
-from selenium.webdriver.chrome.options import Options
 from config.settings import get_settings
 
 logger = logging.getLogger("AntigravityAuditor")
+
+VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless"}
+
+_UC_LAUNCH_LOCK = threading.Lock()
+_LAST_UC_LAUNCH_AT = 0.0
 
 _original_uc_quit = uc.Chrome.quit
 
@@ -43,11 +52,202 @@ uc.Chrome.quit = _safe_uc_quit
 uc.Chrome.__del__ = _safe_uc_del
 
 
+def get_offscreen_position() -> Tuple[int, int]:
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            vx = int(user32.GetSystemMetrics(76))  # SM_XVIRTUALSCREEN
+            vy = int(user32.GetSystemMetrics(77))  # SM_YVIRTUALSCREEN
+            return vx - 2400, vy - 2400
+        except Exception:
+            pass
+    return -2400, -2400
+
+
+def get_tiled_rect(worker_slot: int, total_slots: int) -> Tuple[int, int, int, int]:
+    screen_w, screen_h = 1920, 1080
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            screen_w = max(800, int(user32.GetSystemMetrics(0)))
+            screen_h = max(600, int(user32.GetSystemMetrics(1)) - 48)
+        except Exception:
+            pass
+
+    slots = max(1, total_slots)
+    slot = max(0, min(worker_slot, slots - 1))
+    cols = max(1, math.ceil(math.sqrt(slots)))
+    rows = max(1, math.ceil(slots / cols))
+    w = max(500, screen_w // cols)
+    h = max(420, screen_h // rows)
+    col = slot % cols
+    row = slot // cols
+    return col * w, row * h, w, h
+
+
+def kill_profile_chrome(profile_path: Optional[Path]) -> int:
+    if not profile_path:
+        return 0
+    killed = 0
+    try:
+        import psutil
+        profile_str = str(profile_path).replace("\\", "/").lower()
+        targets = {}
+        for proc in psutil.process_iter(["pid", "name", "cmdline"]):
+            try:
+                if proc.info["name"] and "chrome" in proc.info["name"].lower():
+                    cmdline = " ".join(proc.info["cmdline"] or []).replace("\\", "/").lower()
+                    if profile_str in cmdline:
+                        targets[proc.pid] = proc
+                        try:
+                            for child in proc.children(recursive=True):
+                                targets[child.pid] = child
+                        except (psutil.NoSuchProcess, psutil.AccessDenied):
+                            pass
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+
+        killed_procs = []
+        for proc in targets.values():
+            try:
+                proc.kill()
+                killed += 1
+                killed_procs.append(proc)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+        if killed_procs:
+            psutil.wait_procs(killed_procs, timeout=1.5)
+    except ImportError:
+        pass
+    except Exception as e:
+        logger.debug(f"kill_profile_chrome error: {e}")
+
+    for lock_file in ["SingletonLock", "SingletonCookie", "SingletonSocket"]:
+        lock_path = Path(profile_path) / lock_file
+        if lock_path.exists():
+            try:
+                lock_path.unlink()
+            except Exception:
+                pass
+    return killed
+
+
+def _prepare_slot_driver_executable(profiles_dir: Path, worker_slot: int, chrome_ver: Optional[int]) -> Optional[str]:
+    try:
+        patcher = uc.Patcher(version_main=chrome_ver)
+        patcher.auto()
+        src = Path(patcher.executable_path)
+        if not src.exists():
+            return None
+        slot_dir = profiles_dir / ".drivers" / f"slot_{worker_slot}"
+        slot_dir.mkdir(parents=True, exist_ok=True)
+        dest = slot_dir / src.name
+        if not dest.exists() or dest.stat().st_size != src.stat().st_size:
+            shutil.copy2(str(src), str(dest))
+        return str(dest)
+    except Exception as e:
+        logger.debug(f"Slot driver copy skipped (falling back to default uc patcher): {e}")
+        return None
+
+
+def _win32_bring_pid_tree_to_front(root_pids: set[int]) -> bool:
+    if sys.platform != "win32" or not root_pids:
+        return False
+    try:
+        import ctypes
+        import ctypes.wintypes
+        user32 = ctypes.windll.user32
+
+        SW_RESTORE = 9
+        HWND_TOPMOST = -1
+        HWND_NOTOPMOST = -2
+        SWP_NOMOVE = 0x0002
+        SWP_NOSIZE = 0x0001
+        SWP_SHOWWINDOW = 0x0040
+
+        matched = []
+        WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+
+        def _enum_cb(hwnd, _lparam):
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            pid = ctypes.wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value in root_pids:
+                matched.append(hwnd)
+            return True
+
+        cb = WNDENUMPROC(_enum_cb)
+        user32.EnumWindows(cb, 0)
+
+        kernel32 = ctypes.windll.kernel32
+        VK_MENU = 0x12
+        KEYEVENTF_KEYUP = 0x0002
+
+        def _force_foreground(hwnd) -> bool:
+            # Windows blocks SetForegroundWindow from background processes.
+            # Workaround: attach to the current foreground thread's input queue
+            # and send a synthetic Alt tap so the call is allowed.
+            fg = user32.GetForegroundWindow()
+            cur_tid = kernel32.GetCurrentThreadId()
+            fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+            attached = False
+            try:
+                if fg_tid and fg_tid != cur_tid:
+                    attached = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
+                user32.keybd_event(VK_MENU, 0, 0, 0)
+                user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+                user32.BringWindowToTop(hwnd)
+                return bool(user32.SetForegroundWindow(hwnd))
+            finally:
+                if attached:
+                    user32.AttachThreadInput(cur_tid, fg_tid, False)
+
+        for hwnd in matched:
+            user32.ShowWindow(hwnd, SW_RESTORE)
+            user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+            user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+            try:
+                _force_foreground(hwnd)
+            except Exception as fe:
+                logger.debug(f"Force foreground failed for hwnd {hwnd}: {fe}")
+                user32.SetForegroundWindow(hwnd)
+        return bool(matched)
+    except Exception as e:
+        logger.debug(f"Win32 foreground focus error: {e}")
+        return False
+
+
 class BrowserManager:
 
-    def __init__(self, headless: Optional[bool] = None):
+    def __init__(
+        self,
+        headless: Optional[bool] = None,
+        window_mode: Optional[str] = None,
+        worker_slot: int = 0,
+        total_slots: int = 1,
+    ):
         self.settings = get_settings()
-        self.headless = self.settings.browser_headless if headless is None else headless
+        self.worker_slot = max(0, int(worker_slot))
+        self.total_slots = max(1, int(total_slots))
+
+        if headless is True:
+            self.window_mode = "headless"
+        elif window_mode is not None:
+            mode = window_mode.strip().lower()
+            self.window_mode = mode if mode in VALID_WINDOW_MODES else "background"
+        elif headless is False:
+            cfg_mode = getattr(self.settings, "browser_window_mode", "background")
+            self.window_mode = cfg_mode if cfg_mode != "headless" else "background"
+        else:
+            if self.settings.browser_headless:
+                self.window_mode = "headless"
+            else:
+                self.window_mode = getattr(self.settings, "browser_window_mode", "background")
+
+        self.headless = self.window_mode == "headless"
         self.driver: Optional[uc.Chrome] = None
         self.current_profile_path: Optional[Path] = None
 
@@ -75,12 +275,58 @@ class BrowserManager:
             if "default_content_setting_values" not in prefs["profile"]:
                 prefs["profile"]["default_content_setting_values"] = {}
             prefs["profile"]["default_content_setting_values"]["cookies"] = 1
+            if "signin" not in prefs:
+                prefs["signin"] = {}
+            prefs["signin"]["allowed"] = False
+            prefs["signin"]["allowed_on_next_startup"] = False
+            if "signin_promo" not in prefs:
+                prefs["signin_promo"] = {}
+            prefs["signin_promo"]["show_on_first_run_allowed"] = False
+            if "translate" not in prefs:
+                prefs["translate"] = {}
+            prefs["translate"]["enabled"] = False
             with open(pref_file, "w", encoding="utf-8") as f:
                 json.dump(prefs, f)
         except Exception as e:
             logger.debug(f"Could not write session restore preference: {e}")
 
         return profile_dir
+
+    def delete_profile(self, account_email: str) -> bool:
+        """Delete the Chrome profile directory for an account inside profiles_dir."""
+        if not account_email:
+            return False
+
+        safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", account_email.lower())
+        if not safe_name or safe_name in (".", ".."):
+            return False
+
+        profiles_root = self.settings.profiles_dir.resolve()
+        profile_dir = (self.settings.profiles_dir / safe_name).resolve()
+
+        try:
+            profile_dir.relative_to(profiles_root)
+        except ValueError:
+            logger.warning(f"Refusing to delete profile outside profiles_dir: {profile_dir}")
+            return False
+
+        if profile_dir == profiles_root or not profile_dir.exists():
+            return False
+
+        kill_profile_chrome(profile_dir)
+        shutil.rmtree(profile_dir, ignore_errors=True)
+
+        if self.current_profile_path is not None:
+            try:
+                if self.current_profile_path.resolve() == profile_dir:
+                    self.current_profile_path = None
+            except Exception:
+                self.current_profile_path = None
+
+        deleted = not profile_dir.exists()
+        if deleted:
+            logger.info(f"Deleted profile directory for dead account: {account_email}")
+        return deleted
 
     def _detect_chrome_version(self) -> Optional[int]:
         if self.settings.chrome_version_main:
@@ -142,11 +388,13 @@ class BrowserManager:
                     except Exception:
                         pass
         except ImportError:
-            logger.debug("psutil not available — skipping profile lock release. Install with: pip install psutil")
+            logger.debug("psutil not available - skipping profile lock release. Install with: pip install psutil")
         except Exception as e:
             logger.debug(f"Profile lock release error: {e}")
 
     def create_driver(self, account: Optional[Union[Any, str]] = None) -> uc.Chrome:
+        global _LAST_UC_LAUNCH_AT
+
         account_email = None
         proxy = None
         if isinstance(account, str):
@@ -158,14 +406,26 @@ class BrowserManager:
         options = uc.ChromeOptions()
         chrome_ver = self._detect_chrome_version()
 
-        if self.headless:
+        if self.window_mode == "headless":
             options.add_argument("--headless=new")
             options.add_argument("--window-size=1920,1080")
+        elif self.window_mode == "background":
+            off_x, off_y = get_offscreen_position()
+            options.add_argument(f"--window-position={off_x},{off_y}")
+            options.add_argument("--window-size=1280,900")
+        elif self.window_mode == "tiled":
+            tx, ty, tw, th = get_tiled_rect(self.worker_slot, self.total_slots)
+            options.add_argument(f"--window-position={tx},{ty}")
+            options.add_argument(f"--window-size={tw},{th}")
         else:
             options.add_argument("--window-size=1280,900")
 
         options.add_argument("--enforce-webrtc-ip-permission-check")
         options.add_argument("--force-webrtc-ip-handling-policy=default_public_interface_only")
+
+        options.add_argument("--disable-background-timer-throttling")
+        options.add_argument("--disable-backgrounding-occluded-windows")
+        options.add_argument("--disable-renderer-backgrounding")
 
         if proxy:
             options.add_argument(f"--proxy-server={proxy}")
@@ -178,7 +438,11 @@ class BrowserManager:
         options.add_argument("--lang=en-US")
         options.add_argument("--no-first-run")
         options.add_argument("--no-default-browser-check")
-        options.add_argument("--restore-last-session")
+        options.add_argument("--disable-fre")
+        options.add_argument("--disable-sync")
+
+        options.add_argument("--disable-features=Translate,DiceWebSigninIntercept,CalculateNativeWinOcclusion")
+        options.add_argument("--disable-signin-promo")
 
         profile_path = None
         if account_email:
@@ -187,23 +451,104 @@ class BrowserManager:
             if profile_path:
                 self._release_profile_lock(profile_path)
 
-        logger.info(f"Launching Chrome (v{chrome_ver}, headless={self.headless}) for: {account_email or 'anonymous'}")
+        logger.info(
+            f"Launching Chrome (v{chrome_ver}, mode={self.window_mode}, slot=W{self.worker_slot + 1}) "
+            f"for: {account_email or 'anonymous'}"
+        )
 
+        stagger = getattr(self.settings, "worker_stagger_seconds", 1.5) if self.total_slots > 1 else 0.0
+
+        with _UC_LAUNCH_LOCK:
+            if stagger > 0 and _LAST_UC_LAUNCH_AT > 0:
+                elapsed = time.time() - _LAST_UC_LAUNCH_AT
+                if elapsed < stagger:
+                    time.sleep(stagger - elapsed)
+
+            driver_exec = None
+            if self.total_slots > 1:
+                driver_exec = _prepare_slot_driver_executable(
+                    self.settings.profiles_dir, self.worker_slot, chrome_ver
+                )
+
+            try:
+                uc_kwargs = {
+                    "options": options,
+                    "user_data_dir": str(profile_path) if profile_path else None,
+                    "version_main": chrome_ver,
+                    "use_subprocess": True,
+                }
+                if driver_exec:
+                    uc_kwargs["driver_executable_path"] = driver_exec
+
+                self.driver = uc.Chrome(**uc_kwargs)
+                _LAST_UC_LAUNCH_AT = time.time()
+                self.driver.keep_user_data_dir = True
+                self.driver.set_page_load_timeout(self.settings.page_timeout_seconds)
+                self.driver.implicitly_wait(10)
+
+                return self.driver
+            except Exception as e:
+                logger.error(f"Failed to launch Chrome driver: {e}")
+                raise
+
+    def _collect_chrome_pids(self) -> set[int]:
+        pids: set[int] = set()
+        if not self.driver:
+            return pids
         try:
-            self.driver = uc.Chrome(
-                options=options,
-                user_data_dir=str(profile_path) if profile_path else None,
-                version_main=chrome_ver,
-                use_subprocess=True,
-            )
-            self.driver.keep_user_data_dir = True
-            self.driver.set_page_load_timeout(self.settings.page_timeout_seconds)
-            self.driver.implicitly_wait(10)
+            import psutil
+            if self.current_profile_path:
+                prof_str = str(self.current_profile_path).lower()
+                for proc in psutil.process_iter(["pid", "name", "cmdline"]):
+                    try:
+                        if proc.info["name"] and "chrome" in proc.info["name"].lower():
+                            cmdline = " ".join(proc.info["cmdline"] or []).lower()
+                            if prof_str in cmdline:
+                                pids.add(proc.pid)
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+            if not pids and hasattr(self.driver, "service") and getattr(self.driver.service, "process", None):
+                drv_pid = self.driver.service.process.pid
+                try:
+                    parent = psutil.Process(drv_pid)
+                    for child in parent.children(recursive=True):
+                        if "chrome" in (child.name() or "").lower():
+                            pids.add(child.pid)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        return pids
 
-            return self.driver
+    def bring_to_front(self) -> bool:
+        if self.headless or not self.driver:
+            return False
+        try:
+            x = 80 + (self.worker_slot % 4) * 40
+            y = 60 + (self.worker_slot % 4) * 30
+            self.driver.set_window_size(1280, 900)
+            self.driver.set_window_position(x, y)
+            try:
+                self.driver.switch_to.window(self.driver.current_window_handle)
+            except Exception:
+                pass
+            pids = self._collect_chrome_pids()
+            _win32_bring_pid_tree_to_front(pids)
+            return True
         except Exception as e:
-            logger.error(f"Failed to launch Chrome driver: {e}")
-            raise
+            logger.debug(f"bring_to_front failed: {e}")
+            return False
+
+    def send_to_background(self) -> bool:
+        if self.window_mode != "background" or not self.driver:
+            return False
+        try:
+            off_x, off_y = get_offscreen_position()
+            self.driver.set_window_position(off_x, off_y)
+            return True
+        except Exception as e:
+            logger.debug(f"send_to_background failed: {e}")
+            return False
 
     def _wait_for_sqlite_flush(self, profile_path: Path, timeout: float = 12.0) -> bool:
         from auth.profile_extractor import ProfileCookieExtractor
@@ -278,3 +623,65 @@ class BrowserManager:
                 finally:
                     self.driver = None
                     self.current_profile_path = None
+
+    def force_kill(self) -> int:
+        """Immediately terminate Chrome and ChromeDriver without blocking on CDP/HTTP."""
+        drv = self.driver
+        prof = self.current_profile_path
+        self.driver = None
+        self.current_profile_path = None
+
+        killed = 0
+        try:
+            import psutil
+        except ImportError:
+            psutil = None
+
+        def _kill_tree(pid: Optional[int]) -> int:
+            if not pid:
+                return 0
+            count = 0
+            if psutil is not None:
+                try:
+                    parent = psutil.Process(pid)
+                    procs = [parent]
+                    try:
+                        procs.extend(parent.children(recursive=True))
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+                    killed_procs = []
+                    for p in procs:
+                        try:
+                            p.kill()
+                            count += 1
+                            killed_procs.append(p)
+                        except (psutil.NoSuchProcess, psutil.AccessDenied):
+                            pass
+                    if killed_procs:
+                        psutil.wait_procs(killed_procs, timeout=1.5)
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+            return count
+
+        if drv is not None:
+            service = getattr(drv, "service", None)
+            svc_proc = getattr(service, "process", None) if service is not None else None
+            if svc_proc is not None:
+                svc_pid = getattr(svc_proc, "pid", None)
+                cnt = _kill_tree(svc_pid)
+                if cnt == 0:
+                    try:
+                        svc_proc.kill()
+                        cnt = 1
+                    except Exception:
+                        pass
+                killed += cnt
+
+            browser_pid = getattr(drv, "browser_pid", None)
+            if browser_pid:
+                killed += _kill_tree(browser_pid)
+
+        if prof:
+            killed += kill_profile_chrome(prof)
+
+        return killed

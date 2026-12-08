@@ -1,12 +1,12 @@
 <!--
 File: FILE_STRUCTURE.md
 Created: 2026-09-12 11:59 PM
-Last Modified: 2026-09-14 02:18 AM
+Last Modified: 2026-12-08 08:15 PM
 -->
 
 # Project Structure
 
-Last Updated: 2026-09-14 02:18 AM
+Last Updated: 2026-12-08 08:15 PM
 
 ```
 verifyAntigravity/
@@ -26,7 +26,12 @@ verifyAntigravity/
 │   └── auditor.py
 ├── auth/
 │   ├── __init__.py
+│   ├── challenge_handlers.py
+│   ├── db_sync.py
 │   ├── google_auth.py
+│   ├── google_login.py
+│   ├── oauth_flow.py
+│   ├── phone_verifier.py
 │   ├── profile_extractor.py
 │   └── token_extractor.py
 ├── config/
@@ -34,20 +39,80 @@ verifyAntigravity/
 │   └── settings.py
 ├── core/
 │   ├── __init__.py
-│   └── browser.py
+│   ├── account_processor.py
+│   ├── browser.py
+│   └── power_manager.py
 ├── loaders/
 │   ├── __init__.py
 │   └── account_loader.py
 ├── main.py
 ├── requirements.txt
-└── tests/
+├── tests/
+│   ├── __init__.py
+│   ├── test_verification_suite.py
+│   └── test_web_api.py
+└── web/
     ├── __init__.py
-    └── test_verification_suite.py
+    ├── run_manager.py
+    ├── schemas.py
+    ├── server.py
+    └── static/
+        ├── index.html
+        ├── css/
+        │   └── styles.css
+        └── js/
+            ├── api.js
+            ├── app.js
+            ├── state.js
+            ├── utils.js
+            ├── components/
+            │   ├── addAccountModal.js
+            │   ├── challengeModal.js
+            │   ├── consoleDrawer.js
+            │   └── sidebar.js
+            └── pages/
+                ├── audit.js
+                ├── dashboard.js
+                ├── profiles.js
+                ├── queue.js
+                ├── settings.js
+                └── tokens.js
 ```
 
 ---
 
 # History Log
+
+## 2026-12-08
+
+🕑 08:15 PM | 📄✨ Created File | core/power_manager.py
+🕑 07:45 PM | 📄✨ Created File | tests/test_web_api.py
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/tokens.js
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/settings.js
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/queue.js
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/profiles.js
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/dashboard.js
+🕑 07:40 PM | 📄✨ Created File | web/static/js/pages/audit.js
+🕑 07:40 PM | 📁✨ Created Folder | web/static/js/pages
+🕑 07:38 PM | 📄✨ Created File | web/static/js/components/sidebar.js
+🕑 07:38 PM | 📄✨ Created File | web/static/js/components/consoleDrawer.js
+🕑 07:38 PM | 📄✨ Created File | web/static/js/components/challengeModal.js
+🕑 07:38 PM | 📄✨ Created File | web/static/js/components/addAccountModal.js
+🕑 07:38 PM | 📁✨ Created Folder | web/static/js/components
+🕑 07:35 PM | 📄✨ Created File | web/static/js/utils.js
+🕑 07:35 PM | 📄✨ Created File | web/static/js/state.js
+🕑 07:35 PM | 📄✨ Created File | web/static/js/app.js
+🕑 07:35 PM | 📄✨ Created File | web/static/js/api.js
+🕑 07:35 PM | 📁✨ Created Folder | web/static/js
+🕑 07:35 PM | 📄✨ Created File | web/static/css/styles.css
+🕑 07:35 PM | 📁✨ Created Folder | web/static/css
+🕑 07:35 PM | 📄✨ Created File | web/static/index.html
+🕑 07:35 PM | 📁✨ Created Folder | web/static
+🕑 07:30 PM | 📄✨ Created File | web/server.py
+🕑 07:30 PM | 📄✨ Created File | web/schemas.py
+🕑 07:30 PM | 📄✨ Created File | web/run_manager.py
+🕑 07:30 PM | 📄✨ Created File | web/__init__.py
+🕑 07:30 PM | 📁✨ Created Folder | web
 
 ## 2026-09-14
 

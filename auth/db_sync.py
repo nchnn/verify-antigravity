@@ -3,6 +3,7 @@ import os
 import json
 import sqlite3
 import logging
+import threading
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any
@@ -11,6 +12,7 @@ from pathlib import Path
 from config.settings import get_settings
 
 logger = logging.getLogger("AntigravityAuditor")
+_DB_SYNC_LOCK = threading.Lock()
 
 
 class NineRouterDbSync:
@@ -21,6 +23,103 @@ class NineRouterDbSync:
 
     def is_available(self) -> bool:
         return self.db_path.exists() and self.db_path.is_file()
+
+    def list_connections(self) -> list[dict]:
+        if not self.is_available():
+            return []
+
+        try:
+            conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='providerConnections'"
+            )
+            if not cursor.fetchone():
+                conn.close()
+                return []
+
+            cursor.execute("PRAGMA table_info(providerConnections)")
+            cols = {c[1] for c in cursor.fetchall()}
+
+            select_fields = ["id", "provider", "email", "data", "updatedAt"]
+            if "isActive" in cols:
+                select_fields.append("isActive")
+            if "status" in cols:
+                select_fields.append("status")
+
+            rows = cursor.execute(
+                f"SELECT {', '.join(select_fields)} FROM providerConnections WHERE provider = 'antigravity'"
+            ).fetchall()
+            conn.close()
+
+            results = []
+            for row in rows:
+                try:
+                    data = json.loads(row["data"]) if row["data"] else {}
+                except Exception:
+                    data = {}
+
+                results.append(
+                    {
+                        "id": row["id"],
+                        "email": row["email"],
+                        "status": (row["status"] if "status" in cols else None) or data.get("status") or "unknown",
+                        "testStatus": data.get("testStatus") or "unknown",
+                        "expiresAt": data.get("expiresAt"),
+                        "lastRefreshAt": data.get("lastRefreshAt"),
+                        "rateLimitedUntil": data.get("rateLimitedUntil"),
+                        "lastError": data.get("lastError"),
+                        "isActive": bool(row["isActive"]) if "isActive" in cols else True,
+                        "updatedAt": row["updatedAt"],
+                    }
+                )
+            return results
+        except Exception as e:
+            logger.debug(f"Failed to list 9router connections: {e}")
+            return []
+
+    def list_connection_tokens(self) -> Dict[str, Dict[str, str]]:
+        if not self.is_available():
+            return {}
+        try:
+            conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='providerConnections'"
+            )
+            if not cursor.fetchone():
+                conn.close()
+                return {}
+            rows = cursor.execute(
+                "SELECT email, data FROM providerConnections WHERE provider = 'antigravity'"
+            ).fetchall()
+            conn.close()
+
+            out: Dict[str, Dict[str, str]] = {}
+            for row in rows:
+                email = (row["email"] or "").strip()
+                if not email:
+                    continue
+                try:
+                    data = json.loads(row["data"]) if row["data"] else {}
+                except Exception:
+                    data = {}
+                out[email.lower()] = {
+                    "email": email,
+                    "accessToken": data.get("accessToken") or "",
+                    "refreshToken": data.get("refreshToken") or "",
+                }
+            return out
+        except Exception as e:
+            logger.debug(f"Failed to read 9router connection tokens: {e}")
+            return {}
+
+    def get_connection_tokens(self, email: str) -> Optional[Dict[str, str]]:
+        if not email:
+            return None
+        return self.list_connection_tokens().get(email.strip().lower())
 
     def sync_account(
         self,
@@ -39,12 +138,31 @@ class NineRouterDbSync:
             logger.warning(f"No refresh_token provided for {email}. Skipping 9router SQLite sync.")
             return False
 
+        with _DB_SYNC_LOCK:
+            return self._sync_account_locked(
+                email=email,
+                access_token=access_token,
+                refresh_token=refresh_token,
+                project_id=project_id,
+                expires_in=expires_in,
+                additional_data=additional_data,
+            )
+
+    def _sync_account_locked(
+        self,
+        email: str,
+        access_token: str,
+        refresh_token: str,
+        project_id: str,
+        expires_in: int,
+        additional_data: Optional[Dict[str, Any]],
+    ) -> bool:
         now = datetime.now(timezone.utc)
         expires_at = (now + timedelta(seconds=expires_in)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
         now_iso = now.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
         try:
-            conn = sqlite3.connect(str(self.db_path))
+            conn = sqlite3.connect(str(self.db_path), timeout=30.0)
             cursor = conn.cursor()
 
             cursor.execute(

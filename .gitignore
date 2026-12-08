@@ -42,6 +42,7 @@ Crashpad/
 audit_report.json
 audit_report.csv
 AUDIT_SUMMARY.md
+audit_history/
 audit_logs/
 *.log
 

@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Japanese Word Bank — Hiragana &amp; Katakana</title>
+  <style>
+    :root {
+      --bg: #f6f4f0;
+      --surface: #ffffff;
+      --surface-alt: #faf8f5;
+      --border: #e4dfd7;
+      --text: #1f2328;
+      --text-muted: #636b75;
+      --accent: #b83b3b;
+      --accent-soft: #f9eaea;
+      --accent-hover: #9e2f2f;
+      --teal: #1e6b6b;
+      --teal-soft: #e6f3f3;
+      --gold: #d99b1e;
+      --gold-soft: #fdf5e2;
+      --success: #1f7a4c;
+      --success-soft: #e7f5ed;
+      --danger: #b42318;
+      --danger-soft: #fdecec;
+      --shadow: 0 4px 18px rgba(31, 35, 40, 0.06);
+      --radius: 12px;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-jp: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #141619;
+      --surface: #1d2025;
+      --surface-alt: #24282e;
+      --border: #31363f;
+      --text: #eceff4;
+      --text-muted: #9aa4b2;
+      --accent: #e06c6c;
+      --accent-soft: rgba(224, 108, 108, 0.14);
+      --accent-hover: #ea8282;
+      --teal: #58b3b3;
+      --teal-soft: rgba(88, 179, 179, 0.14);
+      --gold: #f0b849;
+      --gold-soft: rgba(240, 184, 73, 0.15);
+      --success: #4cc38a;
+      --success-soft: rgba(76, 195, 138, 0.14);
+      --danger: #f97066;
+      --danger-soft: rgba(249, 112, 102, 0.14);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 1320px;
+      height: 100vh;
+      margin: 0 auto;
+      padding: 14px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-pill strong {
+      color: var(--accent);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+      border-color: var(--text-muted);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .top-chrome {
+      flex: 0 1 auto;
+      max-height: 46vh;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 8px 12px;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .controls-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .module-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .module-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .module-tab:hover {
+      border-color: var(--accent);
+    }
+
+    .module-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .module-count {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.14);
+      color: inherit;
+    }
+
+    .module-tab.active .module-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+    }
+
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pill.teal.active {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .search-mask-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 6px 28px 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 2px 6px;
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-block;
+    }
+
+    .mask-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+    }
+
+    .toggle-chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .context-banner {
+      display: none;
+      margin-top: 2px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-size: 0.78rem;
+      font-weight: 500;
+      font-family: var(--font-sans);
+    }
+
+    .context-banner.visible {
+      display: block;
+    }
+
+    /* Table View */
+    #tableView {
+      flex: 1 1 55vh;
+      min-height: 50vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .table-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      user-select: none;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    thead th.th-draggable {
+      cursor: grab;
+    }
+
+    thead th.th-draggable:active {
+      cursor: grabbing;
+    }
+
+    thead th.th-dragging {
+      opacity: 0.45;
+    }
+
+    thead th.th-drop-target {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--accent);
+    }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .th-grip {
+      font-size: 0.85rem;
+      opacity: 0.55;
+      letter-spacing: -1px;
+    }
+
+    .th-move-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 4px;
+    }
+
+    .th-move-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 5px;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .th-move-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .th-move-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    tbody td {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:not(.section-header-row):hover {
+      background: var(--surface-alt);
+    }
+
+    .section-header-row td {
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+
+    .section-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-header-count {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .jp-cell {
+      font-family: var(--font-jp);
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .en-cell {
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .romaji-cell {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .masked-cell {
+      cursor: pointer;
+      position: relative;
+    }
+
+    .masked-cell .cell-text {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.15s ease;
+    }
+
+    .masked-cell.revealed .cell-text {
+      filter: none;
+      user-select: text;
+    }
+
+    .actions-cell {
+      white-space: nowrap;
+      width: 1%;
+      text-align: right;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-left: 6px;
+      font-size: 1.15rem;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .icon-btn.mastered {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Flashcards View */
+    .flashcard-stage {
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-bottom: 12px;
+    }
+
+    .flashcard-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .flashcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      min-height: 340px;
+      padding: 40px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .flashcard:hover {
+      border-color: var(--accent);
+    }
+
+    .flashcard-hint {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .flashcard-cat {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .fc-main {
+      font-size: 2.8rem;
+      font-weight: 700;
+      margin: 12px 0;
+      font-family: var(--font-jp);
+    }
+
+    .fc-sub {
+      font-size: 1.4rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    .fc-romaji {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.25rem;
+      color: var(--teal);
+      margin-top: 10px;
+    }
+
+    .flashcard-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .kbd-tip {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Quiz View */
+    .quiz-stage {
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-bottom: 12px;
+    }
+
+    .quiz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 30px;
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .quiz-prompt {
+      text-align: center;
+      padding: 20px 12px 26px;
+    }
+
+    .quiz-prompt-word {
+      font-family: var(--font-jp);
+      font-size: 2.6rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .quiz-prompt-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .quiz-options {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quiz-option {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-size: 1.12rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .quiz-option.correct {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .quiz-option.wrong {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .quiz-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      min-height: 36px;
+    }
+
+    .quiz-feedback {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-chrome">
+      <header>
+        <div class="title-group">
+          <h1>
+            Japanese Word Bank
+            <span class="title-badge">Hiragana &amp; Katakana Only</span>
+          </h1>
+          <p class="subtitle">Modules 5, 6 &amp; 7/8 Vocabulary &mdash; Japanese Word | English Word | Romaji (Kanji Excluded)</p>
+        </div>
+        <div class="header-actions">
+          <div class="segmented" role="tablist" aria-label="Study mode">
+            <button type="button" class="active" data-mode="table">Word Bank Table</button>
+            <button type="button" data-mode="flashcards">Flashcards</button>
+            <button type="button" data-mode="quiz">Quiz</button>
+          </div>
+          <div id="speechNotice" class="subtitle hidden">Audio unavailable</div>
+          <div class="stat-pill">Showing: <strong id="visibleCount">0</strong></div>
+          <div class="stat-pill">Mastered: <strong id="masteredCount">0</strong> / <span id="totalCount">0</span></div>
+          <div style="display:inline-flex; gap:4px; align-items:center;">
+            <button class="btn" id="zoomOutBtn" type="button" title="Decrease size">A-</button>
+            <button class="btn" id="zoomInBtn" type="button" title="Increase size">A+</button>
+          </div>
+          <button class="btn" id="themeToggle" type="button" aria-label="Toggle theme">Dark Mode</button>
+        </div>
+      </header>
+
+      <section class="panel controls-grid" aria-label="Module navigation and study controls">
+        <div>
+          <div class="filter-label" style="margin-bottom:4px;">Modules</div>
+          <div class="module-tabs" id="moduleTabs"></div>
+        </div>
+
+        <div class="filter-row hidden" id="sectionFilterRow">
+          <span class="filter-label">Section</span>
+          <div id="sectionFilters" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        </div>
+
+        <div class="filter-row" id="statusFilters">
+          <span class="filter-label">Progress</span>
+          <button type="button" class="pill teal active" data-status="all">All</button>
+          <button type="button" class="pill teal" data-status="study">To Study</button>
+          <button type="button" class="pill teal" data-status="mastered">Mastered Only</button>
+        </div>
+
+        <div class="search-mask-row">
+          <div class="search-box">
+            <input id="searchInput" type="search" placeholder="Search Japanese, English, or Romaji..." autocomplete="off" />
+            <button id="searchClear" class="search-clear" type="button" title="Clear search">&times;</button>
+          </div>
+
+          <div class="mask-toggles" id="maskToggles">
+            <span class="filter-label">Study Mask</span>
+            <button type="button" class="toggle-chip" data-mask="jp">Hide Japanese</button>
+            <button type="button" class="toggle-chip" data-mask="en">Hide English</button>
+            <button type="button" class="toggle-chip" data-mask="romaji">Hide Romaji</button>
+          </div>
+        </div>
+
+        <div id="moduleNoteBanner" class="context-banner"></div>
+      </section>
+    </div>
+
+    <!-- TABLE VIEW -->
+    <section id="tableView">
+      <div class="table-wrap">
+        <table>
+          <thead id="wordTableHead"></thead>
+          <tbody id="wordTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FLASHCARDS VIEW -->
+    <section id="flashcardsView" class="flashcard-stage hidden">
+      <div class="flashcard-topbar">
+        <span class="stat-pill" id="fcProgress">Card 0 of 0</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="fcDirectionBtn" type="button">Direction: JP &rarr; EN</button>
+          <button class="btn btn-sm" id="fcShuffleBtn" type="button">Shuffle</button>
+        </div>
+      </div>
+
+      <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Flip flashcard">
+        <span class="flashcard-hint" id="fcHint">Click or press Space to flip</span>
+        <span class="flashcard-cat" id="fcCat"></span>
+        <div class="fc-main" id="fcFront"></div>
+        <div class="fc-sub hidden" id="fcBackEn"></div>
+        <div class="fc-romaji hidden" id="fcBackRomaji"></div>
+      </div>
+
+      <div class="flashcard-controls">
+        <button class="btn" id="fcPrevBtn" type="button">&larr; Previous</button>
+        <button class="btn" id="fcSpeakBtn" type="button">&#128266; Pronounce</button>
+        <button class="btn" id="fcMasterBtn" type="button">&#9734; Mark Mastered</button>
+        <button class="btn btn-primary" id="fcNextBtn" type="button">Next &rarr;</button>
+      </div>
+      <div class="kbd-tip">Shortcuts: Space = Flip &bull; &larr; / &rarr; = Previous / Next</div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="quizView" class="quiz-stage hidden">
+      <div class="quiz-card">
+        <div class="quiz-header">
+          <span id="quizScore">Score: 0 / 0</span>
+          <span id="quizStreak">Streak: 0</span>
+          <button class="btn btn-sm" id="quizDirBtn" type="button">Mode: JP &rarr; EN</button>
+        </div>
+
+        <div class="quiz-prompt">
+          <div class="quiz-prompt-word" id="quizQuestion"></div>
+          <div class="quiz-prompt-sub" id="quizSub"></div>
+        </div>
+
+        <div class="quiz-options" id="quizOptions"></div>
+
+        <div class="quiz-footer">
+          <span class="quiz-feedback" id="quizFeedback"></span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="quizSpeakBtn" type="button">&#128266; Listen</button>
+            <button class="btn btn-primary btn-sm hidden" id="quizNextBtn" type="button">Next Question &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MODULES = [
+      { id: "all", label: "All Modules" },
+      { id: "m5", label: "Module 5: Numbers & Time" },
+      { id: "m6", label: "Module 6: Demonstrative Words" },
+      { id: "m78", label: "Module 7/8: Verbs & Related Particles" }
+    ];
+
+    const SECTIONS = {
+      "m5-things": { module: "m5", label: "Useful Words for Things" },
+      "m5-food": { module: "m5", label: "Foods and Beverages" },
+      "m6-floors": { module: "m6", label: "Counter for Floors / Times" },
+      "m6-places": { module: "m6", label: "Words for Places" },
+      "m78-days": { module: "m78", label: "Days of the Week" },
+      "m78-months": { module: "m78", label: "Months" },
+      "m78-dates": { module: "m78", label: "Days of the Month / Dates" },
+      "m78-time": { module: "m78", label: "Relative Time Expressions" },
+      "m78-verbs": { module: "m78", label: "Action Words" },
+      "m78-nouns": { module: "m78", label: "Additional" }
+    };
+
+    const MODULE_SHORT = {
+      m5: "Module 5",
+      m6: "Module 6",
+      m78: "Module 7/8"
+    };
+
+    const VOCAB = [
+      // Module 5 — Useful Words for Things
+      { id: "t01", module: "m5", category: "m5-things", jp: "かばん", en: "bag", romaji: "kaban" },
+      { id: "t02", module: "m5", category: "m5-things", jp: "ボールペン", en: "ballpen", romaji: "boorupen" },
+      { id: "t03", module: "m5", category: "m5-things", jp: "ベッド", en: "bed", romaji: "beddo" },
+      { id: "t04", module: "m5", category: "m5-things", jp: "ブラウス", en: "blouse", romaji: "burausu" },
+      { id: "t05", module: "m5", category: "m5-things", jp: "けいたい", en: "cell phone", romaji: "keitai" },
+      { id: "t06", module: "m5", category: "m5-things", jp: "とけい", en: "clock", romaji: "tokei" },
+      { id: "t07", module: "m5", category: "m5-things", jp: "コート", en: "coat", romaji: "kooto" },
+      { id: "t08", module: "m5", category: "m5-things", jp: "じしょ", en: "dictionary", romaji: "jisho" },
+      { id: "t09", module: "m5", category: "m5-things", jp: "ドレス", en: "dress", romaji: "doresu" },
+      { id: "t10", module: "m5", category: "m5-things", jp: "けしごむ", en: "eraser", romaji: "keshigomu" },
+      { id: "t11", module: "m5", category: "m5-things", jp: "のり", en: "glue", romaji: "nori" },
+      { id: "t12", module: "m5", category: "m5-things", jp: "ハンドバッグ", en: "handbag", romaji: "handobaggu" },
+      { id: "t13", module: "m5", category: "m5-things", jp: "ジャケット", en: "jacket", romaji: "jaketto" },
+      { id: "t14", module: "m5", category: "m5-things", jp: "ジーンズ", en: "jeans", romaji: "jiinzu" },
+      { id: "t15", module: "m5", category: "m5-things", jp: "キーホルダー", en: "keychain", romaji: "kiihorudaa" },
+      { id: "t16", module: "m5", category: "m5-things", jp: "ネックレス", en: "necklace", romaji: "nekkuresu" },
+      { id: "t17", module: "m5", category: "m5-things", jp: "ノート", en: "notebook", romaji: "nooto" },
+      { id: "t18", module: "m5", category: "m5-things", jp: "パジャマ", en: "pajamas", romaji: "pajama" },
+      { id: "t19", module: "m5", category: "m5-things", jp: "かみ", en: "paper", romaji: "kami" },
+      { id: "t20", module: "m5", category: "m5-things", jp: "ペン", en: "pen", romaji: "pen" },
+      { id: "t21", module: "m5", category: "m5-things", jp: "えんぴつ", en: "pencil", romaji: "enpitsu" },
+      { id: "t22", module: "m5", category: "m5-things", jp: "パソコン", en: "personal computer", romaji: "pasokon" },
+      { id: "t23", module: "m5", category: "m5-things", jp: "ゆびわ", en: "ring", romaji: "yubiwa" },
+      { id: "t24", module: "m5", category: "m5-things", jp: "サンダル", en: "sandals", romaji: "sandaru" },
+      { id: "t25", module: "m5", category: "m5-things", jp: "スカーフ", en: "scarf", romaji: "sukaafu" },
+      { id: "t26", module: "m5", category: "m5-things", jp: "はさみ", en: "scissors", romaji: "hasami" },
+      { id: "t27", module: "m5", category: "m5-things", jp: "シャツ", en: "shirt", romaji: "shatsu" },
+      { id: "t28", module: "m5", category: "m5-things", jp: "くつ", en: "shoes", romaji: "kutsu" },
+      { id: "t29", module: "m5", category: "m5-things", jp: "スカート", en: "skirt", romaji: "sukaato" },
+      { id: "t30", module: "m5", category: "m5-things", jp: "スリッパ", en: "slippers", romaji: "surippa" },
+      { id: "t31", module: "m5", category: "m5-things", jp: "スニーカー", en: "sneakers", romaji: "suniikaa" },
+      { id: "t32", module: "m5", category: "m5-things", jp: "くつした", en: "socks", romaji: "kutsushita" },
+      { id: "t33", module: "m5", category: "m5-things", jp: "でんわ", en: "telephone", romaji: "denwa" },
+      { id: "t34", module: "m5", category: "m5-things", jp: "テレビ", en: "television", romaji: "terebi" },
+      { id: "t35", module: "m5", category: "m5-things", jp: "きょうかしょ", en: "textbook", romaji: "kyoukasho" },
+      { id: "t36", module: "m5", category: "m5-things", jp: "とけい", en: "watch", romaji: "tokei" },
+      { id: "t37", module: "m5", category: "m5-things", jp: "かさ", en: "umbrella", romaji: "kasa" },
+      { id: "t38", module: "m5", category: "m5-things", jp: "したぎ", en: "underwear", romaji: "shitagi" },
+
+      // Module 5 — Foods and Beverages
+      { id: "d01", module: "m5", category: "m5-food", jp: "おさけ", en: "alcohol", romaji: "osake" },
+      { id: "d02", module: "m5", category: "m5-food", jp: "ぎゅうにく", en: "beef", romaji: "gyuuniku" },
+      { id: "d03", module: "m5", category: "m5-food", jp: "パン", en: "bread", romaji: "pan" },
+      { id: "d04", module: "m5", category: "m5-food", jp: "とりにく", en: "chicken meat", romaji: "toriniku" },
+      { id: "d05", module: "m5", category: "m5-food", jp: "コーヒー", en: "coffee", romaji: "koohii" },
+      { id: "d06", module: "m5", category: "m5-food", jp: "コーラ", en: "cola", romaji: "koora" },
+      { id: "d07", module: "m5", category: "m5-food", jp: "かに", en: "crab", romaji: "kani" },
+      { id: "d08", module: "m5", category: "m5-food", jp: "カップ", en: "cup", romaji: "kappu" },
+      { id: "d09", module: "m5", category: "m5-food", jp: "カレーライス", en: "curry rice", romaji: "karee raisu" },
+      { id: "d10", module: "m5", category: "m5-food", jp: "てんぷら", en: "deep fried fish or vegetables", romaji: "tenpura" },
+      { id: "d11", module: "m5", category: "m5-food", jp: "のみもの", en: "drinks", romaji: "nomimono" },
+      { id: "d12", module: "m5", category: "m5-food", jp: "ぎょうざ", en: "dumpling", romaji: "gyouza" },
+      { id: "d13", module: "m5", category: "m5-food", jp: "たまご", en: "egg", romaji: "tamago" },
+      { id: "d14", module: "m5", category: "m5-food", jp: "さかな", en: "fish", romaji: "sakana" },
+      { id: "d15", module: "m5", category: "m5-food", jp: "グラス", en: "glass", romaji: "gurasu" },
+      { id: "d16", module: "m5", category: "m5-food", jp: "ジュース", en: "juice", romaji: "juusu" },
+      { id: "d17", module: "m5", category: "m5-food", jp: "ぎゅうにゅう / ミルク", en: "milk", romaji: "gyuunyuu / miruku" },
+      { id: "d18", module: "m5", category: "m5-food", jp: "みそしる", en: "miso soup", romaji: "misoshiru" },
+      { id: "d19", module: "m5", category: "m5-food", jp: "ぶたにく", en: "pork", romaji: "butaniku" },
+      { id: "d20", module: "m5", category: "m5-food", jp: "とんかつ", en: "pork cutlet", romaji: "tonkatsu" },
+      { id: "d21", module: "m5", category: "m5-food", jp: "えび", en: "prawn", romaji: "ebi" },
+      { id: "d22", module: "m5", category: "m5-food", jp: "ラーメン", en: "ramen", romaji: "raamen" },
+      { id: "d23", module: "m5", category: "m5-food", jp: "ごはん", en: "rice / meal", romaji: "gohan" },
+      { id: "d24", module: "m5", category: "m5-food", jp: "ぎゅうどん", en: "rice topped with beef", romaji: "gyuudon" },
+      { id: "d25", module: "m5", category: "m5-food", jp: "おやこどん", en: "rice topped with chicken", romaji: "oyakodon" },
+      { id: "d26", module: "m5", category: "m5-food", jp: "さしみ", en: "sliced raw fish", romaji: "sashimi" },
+      { id: "d27", module: "m5", category: "m5-food", jp: "すし", en: "sushi", romaji: "sushi" },
+      { id: "d28", module: "m5", category: "m5-food", jp: "おちゃ", en: "tea", romaji: "ocha" },
+      { id: "d29", module: "m5", category: "m5-food", jp: "とうふ", en: "tofu", romaji: "toufu" },
+      { id: "d30", module: "m5", category: "m5-food", jp: "みず", en: "water", romaji: "mizu" },
+
+      // Module 6 — Counter for Floors / Times
+      { id: "f01", module: "m6", category: "m6-floors", jp: "ちか いっかい", en: "Basement 1F", romaji: "chika ikkai" },
+      { id: "f02", module: "m6", category: "m6-floors", jp: "ちか にかい", en: "Basement 2F", romaji: "chika nikai" },
+      { id: "f03", module: "m6", category: "m6-floors", jp: "いっかい", en: "GF / 1st Floor", romaji: "ikkai" },
+      { id: "f04", module: "m6", category: "m6-floors", jp: "にかい", en: "2nd Floor", romaji: "nikai" },
+      { id: "f05", module: "m6", category: "m6-floors", jp: "さんかい", en: "3rd Floor", romaji: "sankai" },
+      { id: "f06", module: "m6", category: "m6-floors", jp: "よんかい", en: "4th Floor", romaji: "yonkai" },
+      { id: "f07", module: "m6", category: "m6-floors", jp: "ごかい", en: "5th Floor", romaji: "gokai" },
+      { id: "f08", module: "m6", category: "m6-floors", jp: "ろっかい", en: "6th Floor", romaji: "rokkai" },
+      { id: "f09", module: "m6", category: "m6-floors", jp: "ななかい", en: "7th Floor", romaji: "nanakai" },
+      { id: "f10", module: "m6", category: "m6-floors", jp: "はちかい", en: "8th Floor", romaji: "hachikai" },
+      { id: "f11", module: "m6", category: "m6-floors", jp: "きゅうかい", en: "9th Floor", romaji: "kyuukai" },
+      { id: "f12", module: "m6", category: "m6-floors", jp: "じゅっかい", en: "10th Floor", romaji: "jukkai" },
+      { id: "f13", module: "m6", category: "m6-floors", jp: "じゅういっかい", en: "11th Floor", romaji: "juuikkai" },
+      { id: "f14", module: "m6", category: "m6-floors", jp: "じゅうにかい", en: "12th Floor", romaji: "juunikai" },
+      { id: "f15", module: "m6", category: "m6-floors", jp: "じゅうさんかい", en: "13th Floor", romaji: "juusankai" },
+      { id: "f16", module: "m6", category: "m6-floors", jp: "じゅうよんかい", en: "14th Floor", romaji: "juuyonkai" },
+      { id: "f17", module: "m6", category: "m6-floors", jp: "じゅうごかい", en: "15th Floor", romaji: "juugokai" },
+      { id: "f18", module: "m6", category: "m6-floors", jp: "じゅうろっかい", en: "16th Floor", romaji: "juurokkai" },
+      { id: "f19", module: "m6", category: "m6-floors", jp: "にじゅっかい", en: "20th Floor", romaji: "nijukkai" },
+
+      // Module 6 — Words for Places
+      { id: "p01", module: "m6", category: "m6-places", jp: "くうこう / ひこうじょう / エアポート", en: "airport", romaji: "kuukou / hikoujou / eapooto" },
+      { id: "p02", module: "m6", category: "m6-places", jp: "ゆうえんち", en: "amusement park", romaji: "yuuenchi" },
+      { id: "p03", module: "m6", category: "m6-places", jp: "パンや", en: "bakery", romaji: "panya" },
+      { id: "p04", module: "m6", category: "m6-places", jp: "ぎんこう", en: "bank", romaji: "ginkou" },
+      { id: "p05", module: "m6", category: "m6-places", jp: "バー", en: "bar", romaji: "baa" },
+      { id: "p06", module: "m6", category: "m6-places", jp: "ほんや", en: "bookstore", romaji: "honya" },
+      { id: "p07", module: "m6", category: "m6-places", jp: "きょうかい", en: "church", romaji: "kyoukai" },
+      { id: "p08", module: "m6", category: "m6-places", jp: "きょうしつ", en: "classroom", romaji: "kyoushitsu" },
+      { id: "p09", module: "m6", category: "m6-places", jp: "かいしゃ", en: "company", romaji: "kaisha" },
+      { id: "p10", module: "m6", category: "m6-places", jp: "かいぎしつ", en: "conference room", romaji: "kaigishitsu" },
+      { id: "p11", module: "m6", category: "m6-places", jp: "コンビニ", en: "convenience store", romaji: "konbini" },
+      { id: "p12", module: "m6", category: "m6-places", jp: "うりば", en: "counter / selling place / sales floor", romaji: "uriba" },
+      { id: "p13", module: "m6", category: "m6-places", jp: "デパート", en: "department store", romaji: "depaato" },
+      { id: "p14", module: "m6", category: "m6-places", jp: "しょくどう", en: "dining hall", romaji: "shokudou" },
+      { id: "p15", module: "m6", category: "m6-places", jp: "でんきせいひん", en: "electrical appliance", romaji: "denki seihin" },
+      { id: "p16", module: "m6", category: "m6-places", jp: "エレベーター", en: "elevator", romaji: "erebeetaa" },
+      { id: "p17", module: "m6", category: "m6-places", jp: "みなと", en: "harbor / port", romaji: "minato" },
+      { id: "p18", module: "m6", category: "m6-places", jp: "うち", en: "home", romaji: "uchi" },
+      { id: "p19", module: "m6", category: "m6-places", jp: "ホテル", en: "hotel", romaji: "hoteru" },
+      { id: "p20", module: "m6", category: "m6-places", jp: "ロビー", en: "lobby", romaji: "robii" },
+      { id: "p21", module: "m6", category: "m6-places", jp: "しんしふく", en: "men's wear", romaji: "shinshifuku" },
+      { id: "p22", module: "m6", category: "m6-places", jp: "えいがかん", en: "movie theater", romaji: "eigakan" },
+      { id: "p23", module: "m6", category: "m6-places", jp: "ちゅうしゃじょう", en: "parking lot", romaji: "chuushajou" },
+      { id: "p24", module: "m6", category: "m6-places", jp: "くすりや", en: "pharmacy", romaji: "kusuriya" },
+      { id: "p25", module: "m6", category: "m6-places", jp: "こうばん", en: "police station", romaji: "kouban" },
+      { id: "p26", module: "m6", category: "m6-places", jp: "ゆうびんきょく", en: "post office", romaji: "yuubinkyoku" },
+      { id: "p27", module: "m6", category: "m6-places", jp: "うけつけ", en: "reception desk", romaji: "uketsuke" },
+      { id: "p28", module: "m6", category: "m6-places", jp: "しょくどう", en: "restaurants", romaji: "shokudou" },
+      { id: "p29", module: "m6", category: "m6-places", jp: "おくじょう", en: "rooftop", romaji: "okujou" },
+      { id: "p30", module: "m6", category: "m6-places", jp: "へや", en: "room", romaji: "heya" },
+      { id: "p31", module: "m6", category: "m6-places", jp: "くつや", en: "shoe store", romaji: "kutsuya" },
+      { id: "p32", module: "m6", category: "m6-places", jp: "みせ / しょうてん", en: "shop / store", romaji: "mise / shouten" },
+      { id: "p33", module: "m6", category: "m6-places", jp: "じんじゃ", en: "shrine", romaji: "jinja" },
+      { id: "p34", module: "m6", category: "m6-places", jp: "かいだん", en: "staircase", romaji: "kaidan" },
+      { id: "p35", module: "m6", category: "m6-places", jp: "スーパー", en: "supermarket", romaji: "suupaa" },
+      { id: "p36", module: "m6", category: "m6-places", jp: "おてあらい / トイレ", en: "toilet", romaji: "otearai / toire" },
+      { id: "p37", module: "m6", category: "m6-places", jp: "おもちゃうりば", en: "toy floor", romaji: "omocha uriba" },
+      { id: "p38", module: "m6", category: "m6-places", jp: "えき", en: "train station", romaji: "eki" },
+      { id: "p39", module: "m6", category: "m6-places", jp: "ふじんふく", en: "women's wear", romaji: "fujinfuku" },
+      { id: "p40", module: "m6", category: "m6-places", jp: "どうぶつえん", en: "zoo", romaji: "doubutsuen" },
+
+      // Module 7/8 — Days of the Week
+      { id: "dw01", module: "m78", category: "m78-days", jp: "にちようび", en: "Sunday", romaji: "nichiyoubi" },
+      { id: "dw02", module: "m78", category: "m78-days", jp: "げつようび", en: "Monday", romaji: "getsuyoubi" },
+      { id: "dw03", module: "m78", category: "m78-days", jp: "かようび", en: "Tuesday", romaji: "kayoubi" },
+      { id: "dw04", module: "m78", category: "m78-days", jp: "すいようび", en: "Wednesday", romaji: "suiyoubi" },
+      { id: "dw05", module: "m78", category: "m78-days", jp: "もくようび", en: "Thursday", romaji: "mokuyoubi" },
+      { id: "dw06", module: "m78", category: "m78-days", jp: "きんようび", en: "Friday", romaji: "kinyoubi" },
+      { id: "dw07", module: "m78", category: "m78-days", jp: "どようび", en: "Saturday", romaji: "doyoubi" },
+      { id: "dw08", module: "m78", category: "m78-days", jp: "なんようび", en: "What day?", romaji: "nanyoubi" },
+
+      // Module 7/8 — Months
+      { id: "mo01", module: "m78", category: "m78-months", jp: "いちがつ", en: "January", romaji: "ichigatsu" },
+      { id: "mo02", module: "m78", category: "m78-months", jp: "にがつ", en: "February", romaji: "nigatsu" },
+      { id: "mo03", module: "m78", category: "m78-months", jp: "さんがつ", en: "March", romaji: "sangatsu" },
+      { id: "mo04", module: "m78", category: "m78-months", jp: "しがつ", en: "April", romaji: "shigatsu" },
+      { id: "mo05", module: "m78", category: "m78-months", jp: "ごがつ", en: "May", romaji: "gogatsu" },
+      { id: "mo06", module: "m78", category: "m78-months", jp: "ろくがつ", en: "June", romaji: "rokugatsu" },
+      { id: "mo07", module: "m78", category: "m78-months", jp: "しちがつ", en: "July", romaji: "shichigatsu" },
+      { id: "mo08", module: "m78", category: "m78-months", jp: "はちがつ", en: "August", romaji: "hachigatsu" },
+      { id: "mo09", module: "m78", category: "m78-months", jp: "くがつ", en: "September", romaji: "kugatsu" },
+      { id: "mo10", module: "m78", category: "m78-months", jp: "じゅうがつ", en: "October", romaji: "juugatsu" },
+      { id: "mo11", module: "m78", category: "m78-months", jp: "じゅういちがつ", en: "November", romaji: "juuichigatsu" },
+      { id: "mo12", module: "m78", category: "m78-months", jp: "じゅうにがつ", en: "December", romaji: "juunigatsu" },
+      { id: "mo13", module: "m78", category: "m78-months", jp: "なんがつ", en: "What month?", romaji: "nangatsu" },
+
+      // Module 7/8 — Days of the Month / Dates
+      { id: "dt00", module: "m78", category: "m78-dates", jp: "なんにち", en: "What date?", romaji: "nannichi" },
+      { id: "dt01", module: "m78", category: "m78-dates", jp: "ついたち", en: "1st", romaji: "tsuitachi" },
+      { id: "dt02", module: "m78", category: "m78-dates", jp: "ふつか", en: "2nd", romaji: "futsuka" },
+      { id: "dt03", module: "m78", category: "m78-dates", jp: "みっか", en: "3rd", romaji: "mikka" },
+      { id: "dt04", module: "m78", category: "m78-dates", jp: "よっか", en: "4th", romaji: "yokka" },
+      { id: "dt05", module: "m78", category: "m78-dates", jp: "いつか", en: "5th", romaji: "itsuka" },
+      { id: "dt06", module: "m78", category: "m78-dates", jp: "むいか", en: "6th", romaji: "muika" },
+      { id: "dt07", module: "m78", category: "m78-dates", jp: "なのか", en: "7th", romaji: "nanoka" },
+      { id: "dt08", module: "m78", category: "m78-dates", jp: "ようか", en: "8th", romaji: "youka" },
+      { id: "dt09", module: "m78", category: "m78-dates", jp: "ここのか", en: "9th", romaji: "kokonoka" },
+      { id: "dt10", module: "m78", category: "m78-dates", jp: "とおか", en: "10th", romaji: "tooka" },
+      { id: "dt11", module: "m78", category: "m78-dates", jp: "じゅういちにち", en: "11th", romaji: "juuichinichi" },
+      { id: "dt12", module: "m78", category: "m78-dates", jp: "じゅうににち", en: "12th", romaji: "juuninichi" },
+      { id: "dt13", module: "m78", category: "m78-dates", jp: "じゅうさんにち", en: "13th", romaji: "juusannichi" },
+      { id: "dt14", module: "m78", category: "m78-dates", jp: "じゅうよっか", en: "14th", romaji: "juuyokka" },
+      { id: "dt15", module: "m78", category: "m78-dates", jp: "じゅうごにち", en: "15th", romaji: "juugonichi" },
+      { id: "dt16", module: "m78", category: "m78-dates", jp: "じゅうろくにち", en: "16th", romaji: "juurokunichi" },
+      { id: "dt17", module: "m78", category: "m78-dates", jp: "じゅうしちにち", en: "17th", romaji: "juushichinichi" },
+      { id: "dt18", module: "m78", category: "m78-dates", jp: "じゅうはちにち", en: "18th", romaji: "juuhachinichi" },
+      { id: "dt19", module: "m78", category: "m78-dates", jp: "じゅうくにち", en: "19th", romaji: "juukunichi" },
+      { id: "dt20", module: "m78", category: "m78-dates", jp: "はつか", en: "20th", romaji: "hatsuka" },
+      { id: "dt21", module: "m78", category: "m78-dates", jp: "にじゅういちにち", en: "21st", romaji: "nijuuichinichi" },
+      { id: "dt22", module: "m78", category: "m78-dates", jp: "にじゅうににち", en: "22nd", romaji: "nijuuninichi" },
+      { id: "dt23", module: "m78", category: "m78-dates", jp: "にじゅうさんにち", en: "23rd", romaji: "nijuusannichi" },
+      { id: "dt24", module: "m78", category: "m78-dates", jp: "にじゅうよっか", en: "24th", romaji: "nijuuyokka" },
+      { id: "dt25", module: "m78", category: "m78-dates", jp: "にじゅうごにち", en: "25th", romaji: "nijuugonichi" },
+      { id: "dt26", module: "m78", category: "m78-dates", jp: "にじゅうろくにち", en: "26th", romaji: "nijuurokunichi" },
+      { id: "dt27", module: "m78", category: "m78-dates", jp: "にじゅうしちにち", en: "27th", romaji: "nijuushichinichi" },
+      { id: "dt28", module: "m78", category: "m78-dates", jp: "にじゅうはちにち", en: "28th", romaji: "nijuuhachinichi" },
+      { id: "dt29", module: "m78", category: "m78-dates", jp: "にじゅうくにち", en: "29th", romaji: "nijuukunichi" },
+      { id: "dt30", module: "m78", category: "m78-dates", jp: "さんじゅうにち", en: "30th", romaji: "sanjuunichi" },
+      { id: "dt31", module: "m78", category: "m78-dates", jp: "さんじゅういちにち", en: "31st", romaji: "sanjuuichinichi" },
+
+      // Module 7/8 — Relative Time Expressions
+      { id: "tm01", module: "m78", category: "m78-time", jp: "おととい", en: "the day before yesterday", romaji: "ototoi" },
+      { id: "tm02", module: "m78", category: "m78-time", jp: "きのう", en: "yesterday", romaji: "kinou" },
+      { id: "tm03", module: "m78", category: "m78-time", jp: "きょう", en: "today", romaji: "kyou" },
+      { id: "tm04", module: "m78", category: "m78-time", jp: "あした / あす", en: "tomorrow", romaji: "ashita / asu" },
+      { id: "tm05", module: "m78", category: "m78-time", jp: "あさって", en: "the day after tomorrow", romaji: "asatte" },
+      { id: "tm06", module: "m78", category: "m78-time", jp: "まいにち", en: "every day", romaji: "mainichi" },
+      { id: "tm07", module: "m78", category: "m78-time", jp: "せんせんしゅう", en: "the week before last week", romaji: "sensenshuu" },
+      { id: "tm08", module: "m78", category: "m78-time", jp: "せんしゅう", en: "last week", romaji: "senshuu" },
+      { id: "tm09", module: "m78", category: "m78-time", jp: "こんしゅう", en: "this week", romaji: "konshuu" },
+      { id: "tm10", module: "m78", category: "m78-time", jp: "らいしゅう", en: "next week", romaji: "raishuu" },
+      { id: "tm11", module: "m78", category: "m78-time", jp: "さらいしゅう", en: "the week after next week", romaji: "saraishuu" },
+      { id: "tm12", module: "m78", category: "m78-time", jp: "まいしゅう", en: "every week", romaji: "maishuu" },
+      { id: "tm13", module: "m78", category: "m78-time", jp: "せんせんげつ", en: "the month before last month", romaji: "sensengetsu" },
+      { id: "tm14", module: "m78", category: "m78-time", jp: "せんげつ", en: "last month", romaji: "sengetsu" },
+      { id: "tm15", module: "m78", category: "m78-time", jp: "こんげつ", en: "this month", romaji: "kongetsu" },
+      { id: "tm16", module: "m78", category: "m78-time", jp: "らいげつ", en: "next month", romaji: "raigetsu" },
+      { id: "tm17", module: "m78", category: "m78-time", jp: "さらいげつ", en: "the month after next month", romaji: "saraigetsu" },
+      { id: "tm18", module: "m78", category: "m78-time", jp: "まいつき", en: "every month", romaji: "maitsuki" },
+      { id: "tm19", module: "m78", category: "m78-time", jp: "おととし", en: "the year before last year", romaji: "ototoshi" },
+      { id: "tm20", module: "m78", category: "m78-time", jp: "きょねん", en: "last year", romaji: "kyonen" },
+      { id: "tm21", module: "m78", category: "m78-time", jp: "ことし", en: "this year", romaji: "kotoshi" },
+      { id: "tm22", module: "m78", category: "m78-time", jp: "らいねん", en: "next year", romaji: "rainen" },
+      { id: "tm23", module: "m78", category: "m78-time", jp: "さらいねん", en: "the year after next year", romaji: "sarainen" },
+      { id: "tm24", module: "m78", category: "m78-time", jp: "まいとし / まいねん", en: "every year", romaji: "maitoshi / mainen" },
+
+      // Module 7/8 — Action Words
+      { id: "v01", module: "m78", category: "m78-verbs", jp: "かります", en: "borrow", romaji: "karimasu" },
+      { id: "v02", module: "m78", category: "m78-verbs", jp: "かいます", en: "buy", romaji: "kaimasu" },
+      { id: "v03", module: "m78", category: "m78-verbs", jp: "きります", en: "cut", romaji: "kirimasu" },
+      { id: "v04", module: "m78", category: "m78-verbs", jp: "します", en: "do", romaji: "shimasu" },
+      { id: "v05", module: "m78", category: "m78-verbs", jp: "のみます", en: "drink", romaji: "nomimasu" },
+      { id: "v06", module: "m78", category: "m78-verbs", jp: "たべます", en: "eat", romaji: "tabemasu" },
+      { id: "v07", module: "m78", category: "m78-verbs", jp: "しゅうりします", en: "fix or repair", romaji: "shuuri shimasu" },
+      { id: "v08", module: "m78", category: "m78-verbs", jp: "とります", en: "get", romaji: "torimasu" },
+      { id: "v09", module: "m78", category: "m78-verbs", jp: "わかります", en: "know", romaji: "wakarimasu" },
+      { id: "v10", module: "m78", category: "m78-verbs", jp: "かします", en: "lend", romaji: "kashimasu" },
+      { id: "v11", module: "m78", category: "m78-verbs", jp: "ききます", en: "listen", romaji: "kikimasu" },
+      { id: "v12", module: "m78", category: "m78-verbs", jp: "ごはん", en: "meal, cooked rice", romaji: "gohan" },
+      { id: "v13", module: "m78", category: "m78-verbs", jp: "あいます", en: "meet", romaji: "aimasu" },
+      { id: "v14", module: "m78", category: "m78-verbs", jp: "あそびます", en: "play", romaji: "asobimasu" },
+      { id: "v15", module: "m78", category: "m78-verbs", jp: "よみます", en: "read", romaji: "yomimasu" },
+      { id: "v16", module: "m78", category: "m78-verbs", jp: "おかいものします", en: "shop (shopping)", romaji: "okaimono shimasu" },
+      { id: "v17", module: "m78", category: "m78-verbs", jp: "はなします", en: "talk", romaji: "hanashimasu" },
+      { id: "v18", module: "m78", category: "m78-verbs", jp: "おしえます", en: "teach", romaji: "oshiemasu" },
+      { id: "v19", module: "m78", category: "m78-verbs", jp: "みます", en: "watch, see", romaji: "mimasu" },
+
+      // Module 7/8 — Additional
+      { id: "n01", module: "m78", category: "m78-nouns", jp: "あさごはん", en: "breakfast", romaji: "asagohan" },
+      { id: "n02", module: "m78", category: "m78-nouns", jp: "ひるごはん", en: "lunch", romaji: "hirugohan" },
+      { id: "n03", module: "m78", category: "m78-nouns", jp: "ばんごはん", en: "dinner", romaji: "bangohan" },
+      { id: "n04", module: "m78", category: "m78-nouns", jp: "りんご", en: "apple", romaji: "ringo" },
+      { id: "n05", module: "m78", category: "m78-nouns", jp: "さかな", en: "fish", romaji: "sakana" },
+      { id: "n06", module: "m78", category: "m78-nouns", jp: "にく", en: "meat", romaji: "niku" },
+      { id: "n07", module: "m78", category: "m78-nouns", jp: "みかん", en: "orange", romaji: "mikan" },
+      { id: "n08", module: "m78", category: "m78-nouns", jp: "ステーキ", en: "steak", romaji: "suteeki" },
+      { id: "n09", module: "m78", category: "m78-nouns", jp: "やさい", en: "vegetable", romaji: "yasai" },
+      { id: "n10", module: "m78", category: "m78-nouns", jp: "はし", en: "chopsticks", romaji: "hashi" },
+      { id: "n11", module: "m78", category: "m78-nouns", jp: "フォーク", en: "fork", romaji: "fooku" },
+      { id: "n12", module: "m78", category: "m78-nouns", jp: "ナイフ", en: "knife", romaji: "naifu" },
+      { id: "n13", module: "m78", category: "m78-nouns", jp: "こいびと", en: "lover or sweetheart", romaji: "koibito" },
+      { id: "n14", module: "m78", category: "m78-nouns", jp: "はさみ", en: "pair of scissors", romaji: "hasami" },
+      { id: "n15", module: "m78", category: "m78-nouns", jp: "プレゼント", en: "present, gift", romaji: "purezento" },
+      { id: "n16", module: "m78", category: "m78-nouns", jp: "レポート", en: "report", romaji: "repooto" },
+      { id: "n17", module: "m78", category: "m78-nouns", jp: "スプーン", en: "spoon", romaji: "supuun" }
+    ];
+
+    const STORAGE_MASTERED = "jp_word_bank_mastered_v1";
+    const STORAGE_THEME = "jp_word_bank_theme_v1";
+    const STORAGE_ZOOM = "jp_word_bank_zoom_v1";
+    const STORAGE_COL_ORDER = "jp_word_bank_col_order_v1";
+
+    const COLUMNS = {
+      jp: { label: "Japanese Word (Hiragana / Katakana)", cellClass: "jp-cell", maskKey: "jp" },
+      en: { label: "English Word", cellClass: "en-cell", maskKey: "en" },
+      romaji: { label: "Romaji", cellClass: "romaji-cell", maskKey: "romaji" }
+    };
+
+    const state = {
+      mode: "table",
+      module: "all",
+      section: "all",
+      status: "all",
+      search: "",
+      mask: { jp: false, en: false, romaji: false },
+      colOrder: loadColOrder(),
+      dragCol: null,
+      mastered: new Set(loadMastered()),
+      fcIndex: 0,
+      fcFlipped: false,
+      fcDirection: "jp-en",
+      fcOrder: [],
+      quiz: {
+        direction: "jp-en",
+        score: 0,
+        total: 0,
+        streak: 0,
+        current: null,
+        answered: false
+      }
+    };
+
+    function loadColOrder() {
+      try {
+        const raw = localStorage.getItem(STORAGE_COL_ORDER);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            Array.isArray(parsed) &&
+            parsed.length === 3 &&
+            ["jp", "en", "romaji"].every((k) => parsed.includes(k))
+          ) {
+            return parsed;
+          }
+        }
+      } catch {}
+      return ["jp", "en", "romaji"];
+    }
+
+    function saveColOrder() {
+      try {
+        localStorage.setItem(STORAGE_COL_ORDER, JSON.stringify(state.colOrder));
+      } catch {}
+    }
+
+    function moveColumn(fromIdx, toIdx) {
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || toIdx >= state.colOrder.length) return;
+      const updated = [...state.colOrder];
+      const [moved] = updated.splice(fromIdx, 1);
+      updated.splice(toIdx, 0, moved);
+      state.colOrder = updated;
+      saveColOrder();
+      renderTable(getFilteredItems());
+    }
+
+    function loadMastered() {
+      try {
+        const raw = localStorage.getItem(STORAGE_MASTERED);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMastered() {
+      try {
+        localStorage.setItem(STORAGE_MASTERED, JSON.stringify([...state.mastered]));
+      } catch {}
+    }
+
+    function initTheme() {
+      let theme = "light";
+      try {
+        theme = localStorage.getItem(STORAGE_THEME) || "light";
+      } catch {}
+      applyTheme(theme);
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const btn = document.getElementById("themeToggle");
+      btn.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      try {
+        localStorage.setItem(STORAGE_THEME, theme);
+      } catch {}
+    }
+
+    function initZoom() {
+      let zoom = 100;
+      try {
+        const saved = parseInt(localStorage.getItem(STORAGE_ZOOM), 10);
+        if (!Number.isNaN(saved) && saved >= 90 && saved <= 140) zoom = saved;
+      } catch {}
+      applyZoom(zoom);
+    }
+
+    function applyZoom(zoom) {
+      const clamped = Math.max(90, Math.min(140, zoom));
+      document.documentElement.style.fontSize = clamped + "%";
+      document.getElementById("zoomOutBtn").disabled = clamped <= 90;
+      document.getElementById("zoomInBtn").disabled = clamped >= 140;
+      try {
+        localStorage.setItem(STORAGE_ZOOM, String(clamped));
+      } catch {}
+    }
+
+    function speakJapanese(text) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const primary = text.split("/")[0].trim();
+        const utter = new SpeechSynthesisUtterance(primary);
+        utter.lang = "ja-JP";
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch {}
+    }
+
+    function renderModuleTabs() {
+      const container = document.getElementById("moduleTabs");
+      container.innerHTML = "";
+      for (const mod of MODULES) {
+        const count = mod.id === "all"
+          ? VOCAB.length
+          : VOCAB.filter((item) => item.module === mod.id).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "module-tab" + (state.module === mod.id ? " active" : "");
+        btn.dataset.mod = mod.id;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = mod.label;
+        const countSpan = document.createElement("span");
+        countSpan.className = "module-count";
+        countSpan.textContent = count;
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(countSpan);
+        container.appendChild(btn);
+      }
+    }
+
+    function renderSectionFilters() {
+      const row = document.getElementById("sectionFilterRow");
+      const container = document.getElementById("sectionFilters");
+      container.innerHTML = "";
+
+      if (state.module === "all") {
+        row.classList.add("hidden");
+        return;
+      }
+
+      row.classList.remove("hidden");
+      const sectionsForModule = Object.entries(SECTIONS).filter(([, meta]) => meta.module === state.module);
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "pill" + (state.section === "all" ? " active" : "");
+      allBtn.dataset.sec = "all";
+      allBtn.textContent = "All Sections";
+      container.appendChild(allBtn);
+
+      for (const [secId, meta] of sectionsForModule) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (state.section === secId ? " active" : "");
+        btn.dataset.sec = secId;
+        btn.textContent = meta.label;
+        container.appendChild(btn);
+      }
+    }
+
+    function getFilteredItems() {
+      const q = state.search.trim().toLowerCase();
+      return VOCAB.filter((item) => {
+        if (state.module !== "all" && item.module !== state.module) return false;
+        if (state.section !== "all" && item.category !== state.section) return false;
+        const isMastered = state.mastered.has(item.id);
+        if (state.status === "mastered" && !isMastered) return false;
+        if (state.status === "study" && isMastered) return false;
+        if (!q) return true;
+        return (
+          item.jp.toLowerCase().includes(q) ||
+          item.en.toLowerCase().includes(q) ||
+          item.romaji.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function toggleMastered(id) {
+      if (state.mastered.has(id)) {
+        state.mastered.delete(id);
+      } else {
+        state.mastered.add(id);
+      }
+      saveMastered();
+      renderAll();
+    }
+
+    function renderStats(filtered) {
+      document.getElementById("visibleCount").textContent = filtered.length;
+      document.getElementById("masteredCount").textContent = state.mastered.size;
+      document.getElementById("totalCount").textContent = VOCAB.length;
+
+      const banner = document.getElementById("moduleNoteBanner");
+      if (state.module === "m6" && (state.section === "all" || state.section === "m6-floors")) {
+        banner.innerHTML = "Module 6 Note: To count floors or number of times in Japanese, add <strong>～かい</strong> after the number (<strong>ちか</strong> = basement).";
+        banner.classList.add("visible");
+      } else if (state.module === "m78" && (state.section === "all" || state.section === "m78-verbs")) {
+        banner.innerHTML = "Module 7/8 Note: Verbs are shown in polite <strong>～ます</strong> form (Kanji excluded).";
+        banner.classList.add("visible");
+      } else {
+        banner.classList.remove("visible");
+      }
+    }
+
+    function renderTableHead() {
+      const thead = document.getElementById("wordTableHead");
+      thead.innerHTML = "";
+      const tr = document.createElement("tr");
+
+      state.colOrder.forEach((colKey, idx) => {
+        const meta = COLUMNS[colKey];
+        const th = document.createElement("th");
+        th.className = "th-draggable";
+        th.draggable = true;
+        th.title = "Drag heading or use arrows to reorder column";
+
+        th.addEventListener("dragstart", (e) => {
+          state.dragCol = colKey;
+          th.classList.add("th-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", colKey);
+          }
+        });
+        th.addEventListener("dragover", (e) => {
+          if (!state.dragCol || state.dragCol === colKey) return;
+          e.preventDefault();
+          th.classList.add("th-drop-target");
+        });
+        th.addEventListener("dragleave", () => {
+          th.classList.remove("th-drop-target");
+        });
+        th.addEventListener("drop", (e) => {
+          e.preventDefault();
+          th.classList.remove("th-drop-target");
+          if (!state.dragCol || state.dragCol === colKey) return;
+          const fromIdx = state.colOrder.indexOf(state.dragCol);
+          const toIdx = state.colOrder.indexOf(colKey);
+          state.dragCol = null;
+          moveColumn(fromIdx, toIdx);
+        });
+        th.addEventListener("dragend", () => {
+          state.dragCol = null;
+          thead.querySelectorAll("th").forEach((el) => el.classList.remove("th-dragging", "th-drop-target"));
+        });
+
+        const inner = document.createElement("div");
+        inner.className = "th-inner";
+
+        const grip = document.createElement("span");
+        grip.className = "th-grip";
+        grip.textContent = "⋮⋮";
+
+        const label = document.createElement("span");
+        label.textContent = meta.label;
+
+        const moveGroup = document.createElement("span");
+        moveGroup.className = "th-move-group";
+
+        const leftBtn = document.createElement("button");
+        leftBtn.type = "button";
+        leftBtn.className = "th-move-btn";
+        leftBtn.innerHTML = "&lsaquo;";
+        leftBtn.title = "Move column left";
+        leftBtn.disabled = idx === 0;
+        leftBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          moveColumn(idx, idx - 1);
+        });
+
+        const rightBtn = document.createElement("button");
+        rightBtn.type = "button";
+        rightBtn.className = "th-move-btn";
+        rightBtn.innerHTML = "&rsaquo;";
+        rightBtn.title = "Move column right";
+        rightBtn.disabled = idx === state.colOrder.length - 1;
+        rightBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          moveColumn(idx, idx + 1);
+        });
+
+        moveGroup.appendChild(leftBtn);
+        moveGroup.appendChild(rightBtn);
+        inner.appendChild(grip);
+        inner.appendChild(label);
+        inner.appendChild(moveGroup);
+        th.appendChild(inner);
+        tr.appendChild(th);
+      });
+
+      const actionsTh = document.createElement("th");
+      actionsTh.style.textAlign = "right";
+      actionsTh.textContent = "Actions";
+      tr.appendChild(actionsTh);
+      thead.appendChild(tr);
+    }
+
+    function renderTable(filtered) {
+      renderTableHead();
+      const tbody = document.getElementById("wordTableBody");
+      tbody.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "empty-state";
+        td.textContent = "No words match the current filter or search.";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      // Group items by section in their natural order
+      const groups = new Map();
+      for (const item of filtered) {
+        if (!groups.has(item.category)) groups.set(item.category, []);
+        groups.get(item.category).push(item);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const [secId, items] of groups.entries()) {
+        const secMeta = SECTIONS[secId];
+        const modLabel = MODULE_SHORT[secMeta.module] || "";
+        const headerTr = document.createElement("tr");
+        headerTr.className = "section-header-row";
+        const headerTd = document.createElement("td");
+        headerTd.colSpan = 4;
+        const inner = document.createElement("div");
+        inner.className = "section-header-inner";
+        const title = document.createElement("span");
+        title.textContent = `${modLabel} — ${secMeta.label}`;
+        const countBadge = document.createElement("span");
+        countBadge.className = "section-header-count";
+        countBadge.textContent = `${items.length} ${items.length === 1 ? "word" : "words"}`;
+        inner.appendChild(title);
+        inner.appendChild(countBadge);
+        headerTd.appendChild(inner);
+        headerTr.appendChild(headerTd);
+        frag.appendChild(headerTr);
+
+        for (const item of items) {
+          const tr = document.createElement("tr");
+          for (const colKey of state.colOrder) {
+            const meta = COLUMNS[colKey];
+            tr.appendChild(makeCell(item[colKey], meta.cellClass, state.mask[meta.maskKey]));
+          }
+
+          const tdActions = document.createElement("td");
+          tdActions.className = "actions-cell";
+
+          const speakBtn = document.createElement("button");
+          speakBtn.type = "button";
+          speakBtn.className = "icon-btn";
+          speakBtn.title = "Pronounce Japanese";
+          speakBtn.innerHTML = "&#128266;";
+          speakBtn.addEventListener("click", () => speakJapanese(item.jp));
+
+          const starBtn = document.createElement("button");
+          starBtn.type = "button";
+          const isMastered = state.mastered.has(item.id);
+          starBtn.className = "icon-btn" + (isMastered ? " mastered" : "");
+          starBtn.title = isMastered ? "Unmark mastered" : "Mark as mastered";
+          starBtn.innerHTML = isMastered ? "&#9733;" : "&#9734;";
+          starBtn.addEventListener("click", () => toggleMastered(item.id));
+
+          tdActions.appendChild(speakBtn);
+          tdActions.appendChild(starBtn);
+
+          tr.appendChild(tdActions);
+          frag.appendChild(tr);
+        }
+      }
+      tbody.appendChild(frag);
+    }
+
+    function makeCell(text, className, isMasked) {
+      const td = document.createElement("td");
+      td.className = className + (isMasked ? " masked-cell" : "");
+      const span = document.createElement("span");
+      span.className = "cell-text";
+      span.textContent = text;
+      td.appendChild(span);
+      if (isMasked) {
+        td.title = "Click to reveal / hide";
+        td.addEventListener("click", () => td.classList.toggle("revealed"));
+      }
+      return td;
+    }
+
+    // Flashcards
+    function syncFlashcardOrder(filtered) {
+      const ids = filtered.map((x) => x.id);
+      const valid = state.fcOrder.filter((id) => ids.includes(id));
+      for (const id of ids) {
+        if (!valid.includes(id)) valid.push(id);
+      }
+      state.fcOrder = valid;
+      if (state.fcIndex >= state.fcOrder.length) state.fcIndex = 0;
+    }
+
+    function getCurrentFlashcard(filtered) {
+      if (filtered.length === 0) return null;
+      syncFlashcardOrder(filtered);
+      const targetId = state.fcOrder[state.fcIndex];
+      return filtered.find((x) => x.id === targetId) || filtered[0];
+    }
+
+    function renderFlashcards(filtered) {
+      const card = getCurrentFlashcard(filtered);
+      const progress = document.getElementById("fcProgress");
+      const front = document.getElementById("fcFront");
+      const backEn = document.getElementById("fcBackEn");
+      const backRomaji = document.getElementById("fcBackRomaji");
+      const catEl = document.getElementById("fcCat");
+      const masterBtn = document.getElementById("fcMasterBtn");
+
+      if (!card) {
+        progress.textContent = "Card 0 of 0";
+        catEl.textContent = "";
+        front.textContent = "No matching words";
+        backEn.classList.add("hidden");
+        backRomaji.classList.add("hidden");
+        masterBtn.disabled = true;
+        return;
+      }
+
+      masterBtn.disabled = false;
+      progress.textContent = `Card ${state.fcIndex + 1} of ${state.fcOrder.length}`;
+      const secMeta = SECTIONS[card.category];
+      catEl.textContent = `${MODULE_SHORT[card.module]} • ${secMeta ? secMeta.label : ""}`;
+
+      if (state.fcDirection === "jp-en") {
+        front.textContent = card.jp;
+        front.style.fontFamily = "var(--font-jp)";
+        backEn.textContent = card.en;
+        backRomaji.textContent = card.romaji;
+      } else {
+        front.textContent = card.en;
+        front.style.fontFamily = "var(--font-sans)";
+        backEn.textContent = card.jp;
+        backRomaji.textContent = card.romaji;
+      }
+
+      backEn.classList.toggle("hidden", !state.fcFlipped);
+      backRomaji.classList.toggle("hidden", !state.fcFlipped);
+
+      const isMastered = state.mastered.has(card.id);
+      masterBtn.innerHTML = isMastered ? "&#9733; Mastered" : "&#9734; Mark Mastered";
+      masterBtn.classList.toggle("btn-primary", isMastered);
+    }
+
+    function shuffleFlashcards(filtered) {
+      syncFlashcardOrder(filtered);
+      for (let i = state.fcOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.fcOrder[i], state.fcOrder[j]] = [state.fcOrder[j], state.fcOrder[i]];
+      }
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      renderFlashcards(filtered);
+    }
+
+    // Quiz
+    function nextQuizQuestion() {
+      const filtered = getFilteredItems();
+      const pool = filtered.length >= 4 ? filtered : VOCAB;
+      const source = filtered.length > 0 ? filtered : VOCAB;
+
+      const target = source[Math.floor(Math.random() * source.length)];
+      const distractors = [];
+      const usedAnswers = new Set([state.quiz.direction === "jp-en" ? target.en : target.jp]);
+
+      const shuffledPool = [...pool].sort(() => Math.random() - 0.5);
+      for (const candidate of shuffledPool) {
+        if (distractors.length >= 3) break;
+        const ans = state.quiz.direction === "jp-en" ? candidate.en : candidate.jp;
+        if (!usedAnswers.has(ans)) {
+          usedAnswers.add(ans);
+          distractors.push(candidate);
+        }
+      }
+
+      const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+      state.quiz.current = { target, options };
+      state.quiz.answered = false;
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const q = state.quiz.current;
+      if (!q) {
+        nextQuizQuestion();
+        return;
+      }
+
+      document.getElementById("quizScore").textContent = `Score: ${state.quiz.score} / ${state.quiz.total}`;
+      document.getElementById("quizStreak").textContent = `Streak: ${state.quiz.streak}`;
+      document.getElementById("quizFeedback").textContent = "";
+      document.getElementById("quizNextBtn").classList.add("hidden");
+
+      const qWord = document.getElementById("quizQuestion");
+      const qSub = document.getElementById("quizSub");
+      const secMeta = SECTIONS[q.target.category];
+
+      if (state.quiz.direction === "jp-en") {
+        qWord.textContent = q.target.jp;
+        qWord.style.fontFamily = "var(--font-jp)";
+        qSub.textContent = q.target.romaji;
+      } else {
+        qWord.textContent = q.target.en;
+        qWord.style.fontFamily = "var(--font-sans)";
+        qSub.textContent = `${MODULE_SHORT[q.target.module]} — ${secMeta ? secMeta.label : ""}`;
+      }
+
+      const optionsEl = document.getElementById("quizOptions");
+      optionsEl.innerHTML = "";
+      for (const opt of q.options) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-option";
+        btn.textContent = state.quiz.direction === "jp-en" ? opt.en : `${opt.jp} (${opt.romaji})`;
+        btn.addEventListener("click", () => handleQuizAnswer(btn, opt.id === q.target.id));
+        optionsEl.appendChild(btn);
+      }
+    }
+
+    function handleQuizAnswer(clickedBtn, isCorrect) {
+      if (state.quiz.answered) return;
+      state.quiz.answered = true;
+      state.quiz.total += 1;
+
+      const optionsEl = document.getElementById("quizOptions");
+      const buttons = [...optionsEl.querySelectorAll(".quiz-option")];
+      buttons.forEach((b) => (b.disabled = true));
+
+      const target = state.quiz.current.target;
+      const correctText = state.quiz.direction === "jp-en" ? target.en : `${target.jp} (${target.romaji})`;
+
+      if (isCorrect) {
+        state.quiz.score += 1;
+        state.quiz.streak += 1;
+        clickedBtn.classList.add("correct");
+        document.getElementById("quizFeedback").textContent = "Correct!";
+        document.getElementById("quizFeedback").style.color = "var(--success)";
+      } else {
+        state.quiz.streak = 0;
+        clickedBtn.classList.add("wrong");
+        const rightBtn = buttons.find((b) => b.textContent === correctText);
+        if (rightBtn) rightBtn.classList.add("correct");
+        document.getElementById("quizFeedback").textContent = `Answer: ${correctText}`;
+        document.getElementById("quizFeedback").style.color = "var(--danger)";
+      }
+
+      document.getElementById("quizScore").textContent = `Score: ${state.quiz.score} / ${state.quiz.total}`;
+      document.getElementById("quizStreak").textContent = `Streak: ${state.quiz.streak}`;
+      document.getElementById("quizNextBtn").classList.remove("hidden");
+    }
+
+    function renderAll() {
+      renderModuleTabs();
+      renderSectionFilters();
+      const filtered = getFilteredItems();
+      renderStats(filtered);
+
+      document.getElementById("tableView").classList.toggle("hidden", state.mode !== "table");
+      document.getElementById("flashcardsView").classList.toggle("hidden", state.mode !== "flashcards");
+      document.getElementById("quizView").classList.toggle("hidden", state.mode !== "quiz");
+
+      if (state.mode === "table") {
+        renderTable(filtered);
+      } else if (state.mode === "flashcards") {
+        renderFlashcards(filtered);
+      } else if (state.mode === "quiz") {
+        if (!state.quiz.current) nextQuizQuestion();
+        else renderQuiz();
+      }
+    }
+
+    // Event wiring
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-mode]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        if (state.mode === "quiz") nextQuizQuestion();
+        else renderAll();
+      });
+    });
+
+    document.getElementById("moduleTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mod]");
+      if (!btn) return;
+      state.module = btn.dataset.mod;
+      state.section = "all";
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      if (state.mode === "quiz") {
+        renderModuleTabs();
+        renderSectionFilters();
+        renderStats(getFilteredItems());
+        nextQuizQuestion();
+      } else {
+        renderAll();
+      }
+    });
+
+    document.getElementById("sectionFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-sec]");
+      if (!btn) return;
+      state.section = btn.dataset.sec;
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      if (state.mode === "quiz") {
+        renderSectionFilters();
+        renderStats(getFilteredItems());
+        nextQuizQuestion();
+      } else {
+        renderAll();
+      }
+    });
+
+    document.getElementById("statusFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-status]");
+      if (!btn) return;
+      document.querySelectorAll("[data-status]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.status = btn.dataset.status;
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      renderAll();
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const searchClear = document.getElementById("searchClear");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      searchClear.classList.toggle("visible", state.search.length > 0);
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      renderAll();
+    });
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      searchClear.classList.remove("visible");
+      state.fcIndex = 0;
+      renderAll();
+    });
+
+    document.getElementById("maskToggles").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mask]");
+      if (!btn) return;
+      const key = btn.dataset.mask;
+      state.mask[key] = !state.mask[key];
+      btn.classList.toggle("active", state.mask[key]);
+      renderAll();
+    });
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(cur);
+    });
+
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      const cur = parseInt(document.documentElement.style.fontSize, 10) || 100;
+      applyZoom(cur - 10);
+    });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      const cur = parseInt(document.documentElement.style.fontSize, 10) || 100;
+      applyZoom(cur + 10);
+    });
+
+    // Flashcard events
+    document.getElementById("flashcard").addEventListener("click", () => {
+      state.fcFlipped = !state.fcFlipped;
+      renderFlashcards(getFilteredItems());
+    });
+
+    document.getElementById("fcPrevBtn").addEventListener("click", () => {
+      const filtered = getFilteredItems();
+      if (filtered.length === 0) return;
+      syncFlashcardOrder(filtered);
+      state.fcIndex = (state.fcIndex - 1 + state.fcOrder.length) % state.fcOrder.length;
+      state.fcFlipped = false;
+      renderFlashcards(filtered);
+    });
+
+    document.getElementById("fcNextBtn").addEventListener("click", () => {
+      const filtered = getFilteredItems();
+      if (filtered.length === 0) return;
+      syncFlashcardOrder(filtered);
+      state.fcIndex = (state.fcIndex + 1) % state.fcOrder.length;
+      state.fcFlipped = false;
+      renderFlashcards(filtered);
+    });
+
+    document.getElementById("fcShuffleBtn").addEventListener("click", () => {
+      shuffleFlashcards(getFilteredItems());
+    });
+
+    document.getElementById("fcDirectionBtn").addEventListener("click", (e) => {
+      state.fcDirection = state.fcDirection === "jp-en" ? "en-jp" : "jp-en";
+      e.target.innerHTML = state.fcDirection === "jp-en" ? "Direction: JP &rarr; EN" : "Direction: EN &rarr; JP";
+      state.fcFlipped = false;
+      renderFlashcards(getFilteredItems());
+    });
+
+    document.getElementById("fcSpeakBtn").addEventListener("click", () => {
+      const card = getCurrentFlashcard(getFilteredItems());
+      if (card) speakJapanese(card.jp);
+    });
+
+    document.getElementById("fcMasterBtn").addEventListener("click", () => {
+      const card = getCurrentFlashcard(getFilteredItems());
+      if (card) toggleMastered(card.id);
+    });
+
+    // Quiz events
+    document.getElementById("quizNextBtn").addEventListener("click", nextQuizQuestion);
+    document.getElementById("quizSpeakBtn").addEventListener("click", () => {
+      if (state.quiz.current) speakJapanese(state.quiz.current.target.jp);
+    });
+    document.getElementById("quizDirBtn").addEventListener("click", (e) => {
+      state.quiz.direction = state.quiz.direction === "jp-en" ? "en-jp" : "jp-en";
+      e.target.innerHTML = state.quiz.direction === "jp-en" ? "Mode: JP &rarr; EN" : "Mode: EN &rarr; JP";
+      nextQuizQuestion();
+    });
+
+    // Keyboard shortcuts for flashcards
+    document.addEventListener("keydown", (e) => {
+      if (state.mode !== "flashcards") return;
+      if (document.activeElement === searchInput) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        state.fcFlipped = !state.fcFlipped;
+        renderFlashcards(getFilteredItems());
+      } else if (e.code === "ArrowRight") {
+        document.getElementById("fcNextBtn").click();
+      } else if (e.code === "ArrowLeft") {
+        document.getElementById("fcPrevBtn").click();
+      }
+    });
+
+    if (!("speechSynthesis" in window)) {
+      document.getElementById("speechNotice").classList.remove("hidden");
+    }
+
+    initTheme();
+    initZoom();
+    renderAll();
+  </script>
+</body>
+</html>

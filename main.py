@@ -1,6 +1,9 @@
 import sys
 import time
+import queue
 import argparse
+import threading
+import concurrent.futures
 
 if sys.platform == "win32":
     try:
@@ -13,6 +16,7 @@ from config.settings import get_settings
 from loaders.account_loader import AccountLoader, Account
 from audit.auditor import AccountAuditor, VerificationStatus
 from core.browser import BrowserManager
+from core.power_manager import SystemKeepAwake
 from auth.token_extractor import TokenExtractor
 from core.account_processor import process_account
 
@@ -50,6 +54,45 @@ def parse_args():
         action="store_true",
         help="Disable automatic extraction of tokens and cookies upon verification",
     )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Start the localhost web control panel on 127.0.0.1",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="Port for the localhost web server (default: 8000)",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="Do not automatically open the browser when starting --web",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help="Number of concurrent browser workers (1-10)",
+    )
+    parser.add_argument(
+        "--window-mode",
+        type=str,
+        choices=["background", "tiled", "normal", "headless"],
+        default=None,
+        help="Browser window placement mode (default from .env: background)",
+    )
+    parser.add_argument(
+        "--no-keep-awake",
+        action="store_true",
+        help="Disable keeping Windows awake during verification runs",
+    )
+    parser.add_argument(
+        "--no-auto-focus",
+        action="store_true",
+        help="Do not automatically bring Chrome to front on interactive challenges",
+    )
     return parser.parse_args()
 
 
@@ -62,9 +105,31 @@ def display_account_list(accounts: list[Account]):
     print("-" * 60 + "\n")
 
 
+def run_web_server(port: int, open_browser: bool = True):
+    import threading
+    import webbrowser
+    import uvicorn
+    from web.server import create_app
+
+    host = "127.0.0.1"
+    url = f"http://{host}:{port}"
+    print(f"\n[*] Starting verifyAntigravity Web Control Panel at {url}")
+    print("[*] Press Ctrl+C to stop.\n")
+
+    if open_browser:
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+
+    uvicorn.run(create_app(), host=host, port=port, log_level="info")
+
+
 def main():
     args = parse_args()
     settings = get_settings()
+
+    if args.web:
+        port = args.port or getattr(settings, "web_port", 8000)
+        run_web_server(port=port, open_browser=not args.no_open)
+        return
     loader = AccountLoader(args.accounts_file)
     auditor = AccountAuditor()
     extractor = TokenExtractor()
@@ -85,30 +150,95 @@ def main():
         display_account_list(accounts)
         sys.exit(0)
 
+    workers = max(1, min(10, args.workers or getattr(settings, "max_concurrent_workers", 1), len(accounts)))
+    if args.headless:
+        window_mode = "headless"
+    elif args.window_mode:
+        window_mode = args.window_mode
+    elif settings.browser_headless:
+        window_mode = "headless"
+    else:
+        window_mode = getattr(settings, "browser_window_mode", "background")
+
+    keep_awake = getattr(settings, "keep_awake_during_run", True) and not args.no_keep_awake
+    auto_focus = getattr(settings, "auto_focus_on_challenge", True) and not args.no_auto_focus
+
     print("\n" + "=" * 60)
     print("STARTING ANTIGRAVITY ACCOUNT VERIFICATION")
     print(f"Target count: {len(accounts)}")
-    print(f"Headless mode: {args.headless or settings.browser_headless}")
+    print(f"Workers: {workers} | Window mode: {window_mode} | Auto-focus: {auto_focus}")
     print(f"Extract tokens/cookies: {extract_enabled}")
     print("=" * 60 + "\n")
 
-    browser_manager = BrowserManager(headless=args.headless or settings.browser_headless)
     skipped_credentials: list[str] = []
+    skipped_lock = threading.Lock()
+    cancel_event = threading.Event()
 
     try:
-        for index, acc in enumerate(accounts, start=1):
-            print(f"\n>>> Processing [{index}/{len(accounts)}]: {acc.email}")
-            process_account(
-                account=acc,
-                browser_manager=browser_manager,
-                auditor=auditor,
-                loader=loader,
-                extractor=extractor,
-                extract_tokens=extract_enabled,
-                skipped_credentials=skipped_credentials,
-            )
-            time.sleep(0.5)
+        with SystemKeepAwake(enabled=keep_awake):
+            if workers <= 1:
+                browser_manager = BrowserManager(
+                    window_mode=window_mode,
+                    worker_slot=0,
+                    total_slots=1,
+                )
+                for index, acc in enumerate(accounts, start=1):
+                    print(f"\n>>> Processing [{index}/{len(accounts)}]: {acc.email}")
+                    process_account(
+                        account=acc,
+                        browser_manager=browser_manager,
+                        auditor=auditor,
+                        loader=loader,
+                        extractor=extractor,
+                        extract_tokens=extract_enabled,
+                        skipped_credentials=skipped_credentials,
+                        cancel_event=cancel_event,
+                        worker_slot=0,
+                        auto_focus_on_challenge=auto_focus,
+                    )
+                    time.sleep(0.5)
+            else:
+                slot_queue: queue.Queue = queue.Queue()
+                for s in range(workers):
+                    slot_queue.put(s)
+
+                def _run_one(index: int, acc: Account):
+                    if cancel_event.is_set():
+                        return
+                    slot_idx = slot_queue.get()
+                    bm = BrowserManager(
+                        window_mode=window_mode,
+                        worker_slot=slot_idx,
+                        total_slots=workers,
+                    )
+                    local_skipped: list[str] = []
+                    try:
+                        print(f"\n>>> [W{slot_idx + 1}] Processing [{index}/{len(accounts)}]: {acc.email}")
+                        process_account(
+                            account=acc,
+                            browser_manager=bm,
+                            auditor=auditor,
+                            loader=loader,
+                            extractor=extractor,
+                            extract_tokens=extract_enabled,
+                            skipped_credentials=local_skipped,
+                            cancel_event=cancel_event,
+                            worker_slot=slot_idx,
+                            auto_focus_on_challenge=auto_focus,
+                        )
+                        if local_skipped:
+                            with skipped_lock:
+                                skipped_credentials.extend(local_skipped)
+                    finally:
+                        bm.close()
+                        slot_queue.put(slot_idx)
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                    futures = [pool.submit(_run_one, idx, acc) for idx, acc in enumerate(accounts, start=1)]
+                    for fut in concurrent.futures.as_completed(futures):
+                        fut.result()
     except KeyboardInterrupt:
+        cancel_event.set()
         print("\nVerification process interrupted by user.")
     finally:
         auditor.export_reports()
@@ -117,7 +247,7 @@ def main():
         if skipped_credentials:
             sep = "=" * 60
             print(f"\n{sep}")
-            print(f"\u26a0\ufe0f  SKIPPED ACCOUNTS \u2014 INVALID CREDENTIALS ({len(skipped_credentials)})")
+            print(f"\u26a0\ufe0f  SKIPPED ACCOUNTS - INVALID CREDENTIALS ({len(skipped_credentials)})")
             print(f"{sep}")
             print("The following accounts were skipped due to incorrect password")
             print("or unrecognized email. They remain in accounts.txt so you can")

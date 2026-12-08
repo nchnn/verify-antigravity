@@ -15,6 +15,7 @@ from selenium.webdriver.support import expected_conditions as EC
 
 from config.settings import get_settings
 from loaders.account_loader import Account
+from auth.challenge_handlers import safe_click
 
 logger = logging.getLogger("AntigravityAuditor")
 
@@ -37,6 +38,14 @@ class PhoneValidationHandler:
         "next",
         "submit",
         "confirm",
+        "sign in",
+        "mag-sign in",
+        "mag sign in",
+        "magpatuloy",
+        "payagan",
+        "tanggapin",
+        "sumang-ayon",
+        "susunod",
     ]
 
     def __init__(self, driver=None):
@@ -115,7 +124,7 @@ class PhoneValidationHandler:
                 txt = (btn.text or "").strip().lower()
                 if any(target in txt for target in self.CONSENT_BUTTON_TEXTS):
                     logger.info(f"Clicking validation consent button: '{btn.text}'")
-                    ActionChains(self.driver).move_to_element(btn).pause(random.uniform(0.1, 0.3)).click().perform()
+                    safe_click(self.driver, btn)
                     time.sleep(2)
                     return True
 
@@ -124,7 +133,7 @@ class PhoneValidationHandler:
                 for elem in elems:
                     if elem.is_displayed():
                         logger.info(f"Clicking next container: #{cid}")
-                        ActionChains(self.driver).move_to_element(elem).pause(random.uniform(0.1, 0.3)).click().perform()
+                        safe_click(self.driver, elem)
                         time.sleep(2)
                         return True
         except Exception as e:

@@ -19,32 +19,58 @@ from auth.challenge_handlers import (
     is_security_rejection_present,
     is_bot_challenge_present,
     is_qr_challenge_present,
+    is_verification_error_present,
     wait_for_bot_challenge_resolution,
     wait_for_qr_challenge_resolution,
     wait_for_challenge_resolution,
+    safe_click,
 )
 
 logger = logging.getLogger("AntigravityAuditor")
 
 
 def click_next(driver, container_id: str):
-    try:
-        btn = driver.find_element(
-            By.CSS_SELECTOR, f"#{container_id} button, #{container_id}"
-        )
-        ActionChains(driver).move_to_element(btn).pause(random.uniform(0.1, 0.3)).click().perform()
-        return
-    except Exception:
-        pass
+    for selector in (f"#{container_id} button", f"#{container_id}"):
+        try:
+            btn = driver.find_element(By.CSS_SELECTOR, selector)
+            if safe_click(driver, btn):
+                return
+        except Exception:
+            pass
 
     try:
         btn = driver.find_element(
             By.XPATH, "//button[.//span[text()='Next'] or contains(., 'Next')]"
         )
-        ActionChains(driver).move_to_element(btn).pause(random.uniform(0.1, 0.3)).click().perform()
+        safe_click(driver, btn)
         return
     except Exception:
         pass
+
+
+def _is_account_not_found(src: str) -> bool:
+    return any(
+        phrase in src
+        for phrase in (
+            "couldn't find your google account",
+            "couldn't find this account",
+            "could not find your google account",
+            "no account found",
+            "enter a valid email",
+        )
+    )
+
+
+def _diag_page_hint(driver) -> str:
+    url = current_url(driver).split("?")[0]
+    hint = ""
+    try:
+        body_text = driver.find_element(By.TAG_NAME, "body").text or ""
+        lines = [ln.strip() for ln in body_text.splitlines() if ln.strip()]
+        hint = " | ".join(lines[:4])[:140]
+    except Exception:
+        pass
+    return f"url={url}" + (f", text={hint!r}" if hint else "")
 
 
 def enter_password(driver, password: str) -> bool:
@@ -73,7 +99,9 @@ def enter_password(driver, password: str) -> bool:
         return False
 
 
-def perform_google_login(driver, account: Account, settings) -> Tuple[VerificationStatus, str, dict]:
+def perform_google_login(
+    driver, account: Account, settings, event_callback=None, cancel_event=None
+) -> Tuple[VerificationStatus, str, dict]:
     try:
         ensure_active_window(driver)
         driver.get("https://accounts.google.com/signin/v2/identifier?hl=en")
@@ -145,8 +173,8 @@ def perform_google_login(driver, account: Account, settings) -> Tuple[Verificati
 
         ensure_active_window(driver)
 
-        current_src = driver.page_source.lower()
-        if "couldn't find your google account" in current_src or "enter a valid email" in current_src:
+        current_src = page_source(driver)
+        if _is_account_not_found(current_src):
             return VerificationStatus.INVALID_CREDENTIALS, "Google account not found", {}
 
         if is_security_rejection_present(driver):
@@ -157,17 +185,28 @@ def perform_google_login(driver, account: Account, settings) -> Tuple[Verificati
             )
 
         if is_bot_challenge_present(driver):
-            resolved = wait_for_bot_challenge_resolution(driver, account.email, settings)
+            resolved = wait_for_bot_challenge_resolution(
+                driver,
+                account.email,
+                settings,
+                event_callback=event_callback,
+                cancel_event=cancel_event,
+            )
             if not resolved:
                 return (
                     VerificationStatus.CHALLENGE_REQUIRED,
-                    "Robot verification challenge ('Confirm you're not a robot') timed out",
+                    "Robot verification challenge timed out",
                     {},
                 )
+            ensure_active_window(driver)
+            if _is_account_not_found(page_source(driver)):
+                return VerificationStatus.INVALID_CREDENTIALS, "Google account not found", {}
 
         password_entered = enter_password(driver, account.password)
         if not password_entered:
             ensure_active_window(driver)
+            if _is_account_not_found(page_source(driver)):
+                return VerificationStatus.INVALID_CREDENTIALS, "Google account not found", {}
             if is_security_rejection_present(driver):
                 return (
                     VerificationStatus.ERROR,
@@ -175,47 +214,88 @@ def perform_google_login(driver, account: Account, settings) -> Tuple[Verificati
                     {},
                 )
             if is_bot_challenge_present(driver):
-                resolved = wait_for_bot_challenge_resolution(driver, account.email, settings)
+                resolved = wait_for_bot_challenge_resolution(
+                    driver,
+                    account.email,
+                    settings,
+                    event_callback=event_callback,
+                    cancel_event=cancel_event,
+                )
                 if resolved:
                     password_entered = enter_password(driver, account.password)
                     if not password_entered:
                         if "myaccount.google.com" in driver.current_url or "gds.google.com" in driver.current_url:
                             return VerificationStatus.SUCCESS_VERIFIED, "Session already active", {}
-                        return VerificationStatus.ERROR, "Password input field not encountered after robot challenge", {}
+                        return (
+                            VerificationStatus.ERROR,
+                            f"Password input field not encountered after robot challenge ({_diag_page_hint(driver)})",
+                            {},
+                        )
                 else:
                     return (
                         VerificationStatus.CHALLENGE_REQUIRED,
-                        "Robot verification challenge ('Confirm you're not a robot') timed out",
+                        "Robot verification challenge timed out",
                         {},
                     )
             elif "myaccount.google.com" in driver.current_url or "gds.google.com" in driver.current_url:
                 return VerificationStatus.SUCCESS_VERIFIED, "Session already active", {}
             else:
-                return VerificationStatus.ERROR, "Password input field not encountered", {}
+                return (
+                    VerificationStatus.ERROR,
+                    f"Password input field not encountered ({_diag_page_hint(driver)})",
+                    {},
+                )
 
         ensure_active_window(driver)
-        current_src = driver.page_source.lower()
+        current_src = page_source(driver)
         if "wrong password" in current_src or "incorrect password" in current_src:
             return VerificationStatus.INVALID_CREDENTIALS, "Incorrect password provided", {}
 
         if is_bot_challenge_present(driver):
-            resolved = wait_for_bot_challenge_resolution(driver, account.email, settings)
+            resolved = wait_for_bot_challenge_resolution(
+                driver,
+                account.email,
+                settings,
+                event_callback=event_callback,
+                cancel_event=cancel_event,
+            )
             if not resolved:
                 return (
                     VerificationStatus.CHALLENGE_REQUIRED,
                     "Robot verification challenge ('Confirm you're not a robot') timed out",
-                )
-
-        if is_qr_challenge_present(driver):
-            resolved = wait_for_qr_challenge_resolution(driver, account.email, settings)
-            if not resolved:
-                return (
-                    VerificationStatus.CHALLENGE_REQUIRED,
-                    "QR code verification challenge timed out — please scan the QR code on your phone and retry",
                     {},
                 )
 
-        current_src = driver.page_source.lower()
+        if is_verification_error_present(driver):
+            return (
+                VerificationStatus.CHALLENGE_REQUIRED,
+                "Google verification blocked: too many unsuccessful attempts or device/phone cannot be used (try again later)",
+                {},
+            )
+
+        if is_qr_challenge_present(driver):
+            resolved = wait_for_qr_challenge_resolution(
+                driver,
+                account.email,
+                settings,
+                event_callback=event_callback,
+                cancel_event=cancel_event,
+            )
+            if not resolved:
+                if is_verification_error_present(driver):
+                    return (
+                        VerificationStatus.CHALLENGE_REQUIRED,
+                        "Google verification blocked: too many unsuccessful attempts or device/phone cannot be used (try again later)",
+                        {},
+                    )
+                return (
+                    VerificationStatus.CHALLENGE_REQUIRED,
+                    "QR code verification challenge timed out; please scan the QR code on your phone and retry",
+                    {},
+                )
+
+        ensure_active_window(driver)
+        current_src = page_source(driver)
         if any(
             term in current_src
             for term in [
@@ -232,7 +312,13 @@ def perform_google_login(driver, account: Account, settings) -> Tuple[Verificati
             logger.warning(
                 f"2FA/Phone prompt detected for {account.email}. Waiting up to {settings.challenge_timeout_seconds}s for resolution..."
             )
-            resolved = wait_for_challenge_resolution(driver, timeout=settings.challenge_timeout_seconds)
+            resolved = wait_for_challenge_resolution(
+                driver,
+                timeout=settings.challenge_timeout_seconds,
+                cancel_event=cancel_event,
+                event_callback=event_callback,
+                account_email=account.email,
+            )
             if not resolved:
                 return VerificationStatus.CHALLENGE_REQUIRED, "Security verification or 2FA required", {}
 

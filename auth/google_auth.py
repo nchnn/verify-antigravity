@@ -21,7 +21,10 @@ class GoogleAuthVerifier:
         self.settings = get_settings()
         self.wait = WebDriverWait(self.driver, self.settings.page_timeout_seconds)
 
-    def login_and_verify(self, account: Account) -> Tuple[VerificationStatus, str, dict]:
+    def login_and_verify(
+        self, account: Account, event_callback=None, cancel_event=None
+    ) -> Tuple[VerificationStatus, str, dict]:
+        self.settings = get_settings()
         if self.settings.browser_headless:
             logger.warning(
                 f"[WARNING] Running Google authentication routines in HEADLESS mode for {account.email}! "
@@ -74,10 +77,22 @@ class GoogleAuthVerifier:
             logger.debug(f"Profile cookie inspection error: {e}")
 
         if not is_already_authed:
-            login_status, login_msg, _ = perform_google_login(self.driver, account, self.settings)
+            login_status, login_msg, _ = perform_google_login(
+                self.driver,
+                account,
+                self.settings,
+                event_callback=event_callback,
+                cancel_event=cancel_event,
+            )
             if login_status != VerificationStatus.SUCCESS_VERIFIED:
                 return login_status, login_msg, {}
 
         logger.info(f"Starting Antigravity API verification for: {account.email}")
-        status, message, token_data = verify_via_cloudcode_api(self.driver, account, self.settings)
+        status, message, token_data = verify_via_cloudcode_api(
+            self.driver,
+            account,
+            self.settings,
+            event_callback=event_callback,
+            cancel_event=cancel_event,
+        )
         return status, message, token_data

@@ -2,6 +2,7 @@
 import csv
 import json
 import logging
+import threading
 from enum import Enum
 from pathlib import Path
 from datetime import datetime
@@ -43,6 +44,7 @@ class AccountAuditor:
 
     def __init__(self, log_level: int = logging.INFO):
         self.settings = get_settings()
+        self._lock = threading.RLock()
         self.records: List[AuditRecord] = []
         self._setup_logger(log_level)
 
@@ -76,7 +78,8 @@ class AccountAuditor:
             details=clean_detail,
             duration_seconds=round(duration_seconds, 2),
         )
-        self.records.append(record)
+        with self._lock:
+            self.records.append(record)
 
         color = Fore.WHITE
         if status in (VerificationStatus.SUCCESS_VERIFIED, VerificationStatus.ALREADY_VERIFIED):
@@ -98,10 +101,41 @@ class AccountAuditor:
         return record
 
     def export_reports(self):
-        self._export_json()
-        self._export_csv()
-        self._export_markdown()
+        with self._lock:
+            self._export_json()
+            self._export_csv()
+            self._export_markdown()
+            self._export_history_snapshot()
         self.logger.info("Reports updated: AUDIT_SUMMARY.md, audit_report.json, audit_report.csv")
+
+    def _export_history_snapshot(self):
+        try:
+            history_dir = getattr(self.settings, "audit_history_dir", self.settings.base_dir / "audit_history")
+            history_dir.mkdir(parents=True, exist_ok=True)
+            now = datetime.now()
+            stamp = now.strftime("%Y%m%d_%H%M%S")
+            snapshot_id = f"audit_{stamp}"
+            snap_path = history_dir / f"{snapshot_id}.json"
+            counter = 1
+            while snap_path.exists():
+                snapshot_id = f"audit_{stamp}_{counter}"
+                snap_path = history_dir / f"{snapshot_id}.json"
+                counter += 1
+
+            data = [r.to_dict() for r in self.records]
+            with open(snap_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "id": snapshot_id,
+                        "generated_at": now.strftime("%Y-%m-%d %H:%M:%S"),
+                        "total_accounts": len(self.records),
+                        "records": data,
+                    },
+                    f,
+                    indent=2,
+                )
+        except Exception as e:
+            self.logger.debug(f"Failed to write audit history snapshot: {e}")
 
     def _export_json(self):
         json_path = self.settings.audit_report_json
