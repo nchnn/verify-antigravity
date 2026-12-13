@@ -3,6 +3,7 @@
 # ==============================================================================
 
 # Environment files and secrets
+data/
 .env
 .env.*
 .env*.local
@@ -53,6 +54,7 @@ audit_logs/
 # Test suite and test artifacts
 tests/
 .pytest_cache/
+.import_linter_cache/
 .coverage
 htmlcov/
 .tox/

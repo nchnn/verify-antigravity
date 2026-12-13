@@ -1,0 +1,43 @@
+[importlinter]
+root_packages =
+    web
+    core
+    auth
+    audit
+    loaders
+    storage
+    domain
+    config
+
+[importlinter:contract:architecture-layers]
+name = Enforce one-directional package layers
+type = layers
+layers =
+    web
+    core
+    auth | audit | loaders
+    storage
+    domain | config
+
+[importlinter:contract:routers-do-not-import-server]
+name = FastAPI routers must not import web.server
+type = forbidden
+source_modules =
+    web.routes_accounts
+    web.routes_audit
+    web.routes_profiles
+    web.routes_runs
+    web.routes_settings
+    web.routes_tokens
+    web.routes_ws
+forbidden_modules =
+    web.server
+
+[importlinter:contract:dom-helpers-leaf]
+name = Keep auth.dom_helpers and auth.phone_verifier acyclic
+type = forbidden
+source_modules =
+    auth.dom_helpers
+    auth.phone_verifier
+forbidden_modules =
+    auth.challenge_handlers

@@ -4,6 +4,11 @@ import queue
 import argparse
 import threading
 import concurrent.futures
+from pathlib import Path
+
+_SRC_DIR = str(Path(__file__).resolve().parent / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
 if sys.platform == "win32":
     try:
@@ -93,6 +98,16 @@ def parse_args():
         action="store_true",
         help="Do not automatically bring Chrome to front on interactive challenges",
     )
+    parser.add_argument(
+        "--check-9router",
+        action="store_true",
+        help="Audit all 9router Antigravity accounts for 403 VALIDATION_REQUIRED and 401 OAuth re-login",
+    )
+    parser.add_argument(
+        "--queue-flagged",
+        action="store_true",
+        help="When used with --check-9router, append flagged (403/401) accounts to accounts.txt",
+    )
     return parser.parse_args()
 
 
@@ -122,9 +137,98 @@ def run_web_server(port: int, open_browser: bool = True):
     uvicorn.run(create_app(), host=host, port=port, log_level="info")
 
 
+def run_check_9router(accounts_file: str | None = None, queue_flagged: bool = False):
+    from auth.db_sync import NineRouterDbSync
+    from auth.cloudcode_client import check_antigravity_quota_health
+
+    db_sync = NineRouterDbSync()
+    if not db_sync.is_available():
+        print(f"9router database not found at: {db_sync.db_path}")
+        sys.exit(1)
+
+    tokens_map = db_sync.list_connection_tokens()
+    if not tokens_map:
+        print("No antigravity connections found in 9router database.")
+        sys.exit(0)
+
+    extractor = TokenExtractor()
+
+    def _audit_one(item: dict):
+        email = item.get("email") or ""
+        at = item.get("accessToken") or ""
+        rt = item.get("refreshToken") or ""
+        proj = item.get("projectId") or "aicode-consumers"
+
+        if not at or not at.startswith("ya29."):
+            at = ""
+        if at:
+            valid, _ = extractor.validate_token(at)
+            if not valid:
+                at = ""
+        if not at:
+            if not rt:
+                return email, "reauth_required", "missing_refresh_token"
+            new_at, _ = extractor.refresh_access_token(rt)
+            if not new_at:
+                return email, "reauth_required", "invalid_grant"
+            at = new_at
+
+        status, code, detail = check_antigravity_quota_health(at, proj)
+        return email, status, f"HTTP {code}: {detail}" if code else detail
+
+    items = list(tokens_map.values())
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(items))) as pool:
+        results = list(pool.map(_audit_one, items))
+
+    groups = {
+        "validation_required": [r for r in results if r[1] == "validation_required"],
+        "reauth_required": [r for r in results if r[1] == "reauth_required"],
+        "error": [r for r in results if r[1] == "error"],
+        "healthy": [r for r in results if r[1] == "healthy"],
+    }
+
+    print(f"\n=== 9ROUTER ANTIGRAVITY HEALTH CHECK ({len(results)} total) ===")
+    print(f"\n--- NEED VERIFY (403 VALIDATION_REQUIRED): {len(groups['validation_required'])} ---")
+    for em, _, _ in groups["validation_required"]:
+        print(f"  {em}")
+
+    print(f"\n--- NEED OAUTH RE-LOGIN (401 invalid_grant): {len(groups['reauth_required'])} ---")
+    for em, _, _ in groups["reauth_required"]:
+        print(f"  {em}")
+
+    if groups["error"]:
+        print(f"\n--- OTHER ERRORS: {len(groups['error'])} ---")
+        for em, _, info in groups["error"]:
+            print(f"  {em} [{info}]")
+
+    print(f"\n--- HEALTHY (200): {len(groups['healthy'])} ---")
+    for em, _, _ in groups["healthy"]:
+        print(f"  {em}")
+
+    if queue_flagged:
+        flagged = [
+            em
+            for em, _, _ in (groups["validation_required"] + groups["reauth_required"])
+            if em
+        ]
+        if flagged:
+            loader = AccountLoader(accounts_file)
+            res = loader.add_accounts_bulk("\n".join(flagged))
+            print(
+                f"\n[*] Queued {len(res['added'])} flagged account(s) into {loader.file_path.name} "
+                f"({len(res['skipped_duplicates'])} already present)."
+            )
+        else:
+            print("\n[*] No flagged accounts to queue.")
+
+
 def main():
     args = parse_args()
     settings = get_settings()
+
+    if args.check_9router:
+        run_check_9router(accounts_file=args.accounts_file, queue_flagged=args.queue_flagged)
+        return
 
     if args.web:
         port = args.port or getattr(settings, "web_port", 8000)

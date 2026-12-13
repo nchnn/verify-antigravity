@@ -1,12 +1,12 @@
 <!--
 File: FILE_STRUCTURE.md
 Created: 2026-09-12 11:59 PM
-Last Modified: 2026-12-08 08:15 PM
+Last Modified: 2026-12-13 11:34 PM
 -->
 
 # Project Structure
 
-Last Updated: 2026-12-08 08:15 PM
+Last Updated: 2026-12-13 11:34 PM
 
 ```
 verifyAntigravity/
@@ -17,6 +17,7 @@ verifyAntigravity/
 ├── .env
 ├── .env.example
 ├── .gitignore
+├── .importlinter
 ├── AUDIT_SUMMARY.md
 ├── FILE_STRUCTURE.md
 ├── README.md
@@ -27,7 +28,9 @@ verifyAntigravity/
 ├── auth/
 │   ├── __init__.py
 │   ├── challenge_handlers.py
+│   ├── cloudcode_client.py
 │   ├── db_sync.py
+│   ├── dom_helpers.py
 │   ├── google_auth.py
 │   ├── google_login.py
 │   ├── oauth_flow.py
@@ -42,17 +45,30 @@ verifyAntigravity/
 │   ├── account_processor.py
 │   ├── browser.py
 │   └── power_manager.py
+├── domain/
+│   ├── __init__.py
+│   └── models.py
 ├── loaders/
 │   ├── __init__.py
 │   └── account_loader.py
 ├── main.py
 ├── requirements.txt
+├── storage/
+│   ├── __init__.py
+│   └── database.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_verification_suite.py
 │   └── test_web_api.py
 └── web/
     ├── __init__.py
+    ├── routes_accounts.py
+    ├── routes_audit.py
+    ├── routes_profiles.py
+    ├── routes_runs.py
+    ├── routes_settings.py
+    ├── routes_tokens.py
+    ├── routes_ws.py
     ├── run_manager.py
     ├── schemas.py
     ├── server.py
@@ -61,15 +77,18 @@ verifyAntigravity/
         ├── css/
         │   └── styles.css
         └── js/
+            ├── actions.js
             ├── api.js
             ├── app.js
+            ├── icons.js
             ├── state.js
             ├── utils.js
             ├── components/
             │   ├── addAccountModal.js
             │   ├── challengeModal.js
             │   ├── consoleDrawer.js
-            │   └── sidebar.js
+            │   ├── sidebar.js
+            │   └── tooltip.js
             └── pages/
                 ├── audit.js
                 ├── dashboard.js
@@ -82,6 +101,26 @@ verifyAntigravity/
 ---
 
 # History Log
+
+## 2026-12-13
+
+🕑 11:34 PM | 📄✨ Created File | .importlinter
+🕑 11:34 PM | 📄✨ Created File | auth/cloudcode_client.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_ws.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_tokens.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_settings.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_runs.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_profiles.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_audit.py
+🕑 11:28 PM | 📄✨ Created File | web/routes_accounts.py
+🕑 11:27 PM | 📄🚚 Moved File | core/database.py → storage/database.py
+🕑 11:27 PM | 📄✨ Created File | storage/__init__.py
+🕑 11:27 PM | 📁✨ Created Folder | storage
+🕑 11:27 PM | 📄✨ Created File | domain/models.py
+🕑 11:27 PM | 📄✨ Created File | domain/__init__.py
+🕑 11:27 PM | 📁✨ Created Folder | domain
+🕑 11:21 PM | 📄✨ Created File | auth/dom_helpers.py
+🕑 11:21 PM | 📄✨ Created File | web/static/js/actions.js
 
 ## 2026-12-08
 
