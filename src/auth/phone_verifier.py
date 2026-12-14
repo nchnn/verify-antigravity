@@ -212,6 +212,13 @@ class PhoneValidationHandler:
                     logger.info(f"[OK] Validation successfully completed for {account.email}")
                     return True
 
+                from auth.challenge_handlers import is_verification_error_present
+                if is_verification_error_present(self.driver):
+                    logger.warning(
+                        f"[FAIL] Verification error page detected ({current_url}) for {account.email}. Exiting immediately."
+                    )
+                    return False
+
                 if "uplevelingstep" in current_url or "signin" in current_url or "consent" in current_url:
                     clicked = self.click_consent_or_next()
                     if clicked:

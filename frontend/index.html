@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" id="meta-theme-color" content="#09090b" />
+  <title>verifyAntigravity Control Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("va_theme") || "dark";
+        if (theme === "light") {
+          document.documentElement.classList.add("light");
+          var meta = document.getElementById("meta-theme-color");
+          if (meta) meta.setAttribute("content", "#fafafa");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="antialiased selection:bg-indigo-500/30">
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

@@ -1,6 +1,8 @@
 import random
+import re
 
 from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.by import By
 
 
 def ensure_active_window(driver) -> bool:
@@ -30,6 +32,25 @@ def page_source(driver) -> str:
         return raw.replace("\u2019", "'").replace("\u2018", "'")
     except Exception:
         return ""
+
+
+def visible_text(driver) -> str:
+    """Return lowercased visible body text, falling back to tag-stripped page_source."""
+    try:
+        bodies = _fast_find_elements(driver, By.TAG_NAME, "body")
+        for body in bodies:
+            txt = getattr(body, "text", None)
+            if isinstance(txt, str) and txt.strip():
+                return txt.lower().replace("\u2019", "'").replace("\u2018", "'")
+    except Exception:
+        pass
+
+    raw = page_source(driver)
+    if not raw:
+        return ""
+    cleaned = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", raw, flags=re.DOTALL | re.IGNORECASE)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    return cleaned
 
 
 def _fast_find_elements(driver, by, selector: str):

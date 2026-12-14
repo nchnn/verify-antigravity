@@ -26,6 +26,7 @@ from auth.challenge_handlers import (
     current_url,
     is_challenge_page_present,
     is_password_challenge_present,
+    is_verification_error_present,
     handle_account_chooser,
     handle_active_challenges,
     handle_oauth_consent,
@@ -168,6 +169,16 @@ def handle_phone_validation_challenge(
                     print(f"\n[OK] Authorization success page confirmed for {account.email}!")
                     landing_page_reached = True
                     break
+
+                if is_verification_error_present(driver):
+                    logger.warning(
+                        f"[FAIL] Phone verification error page detected ({curr_url}) for {account.email}. Exiting immediately."
+                    )
+                    return (
+                        VerificationStatus.CHALLENGE_REQUIRED,
+                        "Google verification blocked: couldn't verify phone number / too many unsuccessful attempts or device/phone cannot be used (try again later)",
+                        {},
+                    )
 
                 pv_handler.click_consent_or_next()
 

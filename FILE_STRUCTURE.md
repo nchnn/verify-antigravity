@@ -1,12 +1,12 @@
 <!--
 File: FILE_STRUCTURE.md
 Created: 2026-09-12 11:59 PM
-Last Modified: 2026-12-13 11:34 PM
+Last Modified: 2026-12-13 11:59 PM
 -->
 
 # Project Structure
 
-Last Updated: 2026-12-13 11:34 PM
+Last Updated: 2026-12-13 11:59 PM
 
 ```
 verifyAntigravity/
@@ -22,6 +22,43 @@ verifyAntigravity/
 ├── FILE_STRUCTURE.md
 ├── README.md
 ├── accounts.txt
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx
+│       ├── main.jsx
+│       ├── components/
+│       │   ├── AddAccountModal.jsx
+│       │   ├── ChallengeBanner.jsx
+│       │   ├── CommandPalette.jsx
+│       │   ├── ConsoleDrawer.jsx
+│       │   ├── EditAccountModal.jsx
+│       │   ├── Sidebar.jsx
+│       │   └── ui/
+│       │       ├── Button.jsx
+│       │       ├── ConfirmModal.jsx
+│       │       ├── CopyButton.jsx
+│       │       ├── InfoHint.jsx
+│       │       ├── Modal.jsx
+│       │       ├── SegmentedControl.jsx
+│       │       ├── StatusBadge.jsx
+│       │       └── Tooltip.jsx
+│       ├── lib/
+│       │   ├── api.js
+│       │   ├── useAppStore.jsx
+│       │   └── utils.js
+│       ├── pages/
+│       │   ├── AuditPage.jsx
+│       │   ├── DashboardPage.jsx
+│       │   ├── ProfilesPage.jsx
+│       │   ├── QueuePage.jsx
+│       │   ├── SettingsPage.jsx
+│       │   └── TokensPage.jsx
+│       └── styles/
+│           └── index.css
 ├── audit/
 │   ├── __init__.py
 │   └── auditor.py
@@ -74,28 +111,9 @@ verifyAntigravity/
     ├── server.py
     └── static/
         ├── index.html
-        ├── css/
-        │   └── styles.css
-        └── js/
-            ├── actions.js
-            ├── api.js
-            ├── app.js
-            ├── icons.js
-            ├── state.js
-            ├── utils.js
-            ├── components/
-            │   ├── addAccountModal.js
-            │   ├── challengeModal.js
-            │   ├── consoleDrawer.js
-            │   ├── sidebar.js
-            │   └── tooltip.js
-            └── pages/
-                ├── audit.js
-                ├── dashboard.js
-                ├── profiles.js
-                ├── queue.js
-                ├── settings.js
-                └── tokens.js
+        └── assets/
+            ├── index-DZnvzQn6.css
+            └── index-BmsO4Nd4.js
 ```
 
 ---
@@ -104,6 +122,12 @@ verifyAntigravity/
 
 ## 2026-12-13
 
+🕑 11:59 PM | 📄🗑️ Deleted File | src/web/static/js/*, src/web/static/css/styles.css (replaced by compiled Vite React bundle in src/web/static/assets/)
+🕑 11:59 PM | 📄✨ Created File | frontend/src/pages/{DashboardPage,QueuePage,TokensPage,AuditPage,ProfilesPage,SettingsPage}.jsx
+🕑 11:59 PM | 📄✨ Created File | frontend/src/components/{Sidebar,ChallengeBanner,ConsoleDrawer,CommandPalette,AddAccountModal,EditAccountModal}.jsx
+🕑 11:59 PM | 📄✨ Created File | frontend/src/components/ui/{Button,ConfirmModal,CopyButton,InfoHint,Modal,SegmentedControl,StatusBadge,Tooltip}.jsx
+🕑 11:59 PM | 📄✨ Created File | frontend/src/lib/{api.js,useAppStore.jsx,utils.js}, frontend/src/styles/index.css, frontend/src/{App,main}.jsx
+🕑 11:59 PM | 📁✨ Created Folder | frontend/ (with index.html, package.json, package-lock.json, vite.config.js)
 🕑 11:34 PM | 📄✨ Created File | .importlinter
 🕑 11:34 PM | 📄✨ Created File | auth/cloudcode_client.py
 🕑 11:28 PM | 📄✨ Created File | web/routes_ws.py

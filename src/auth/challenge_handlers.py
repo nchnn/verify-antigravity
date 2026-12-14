@@ -1,3 +1,4 @@
+import re
 import time
 import logging
 from typing import Optional, Tuple
@@ -10,6 +11,7 @@ from auth.dom_helpers import (
     ensure_active_window,
     current_url,
     page_source,
+    visible_text,
     _fast_find_elements,
     safe_click,
 )
@@ -17,6 +19,12 @@ from auth.phone_verifier import PhoneValidationHandler
 from domain.models import VerificationStatus
 
 logger = logging.getLogger("AntigravityAuditor")
+
+_CHALLENGE_ERROR_URL_RE = re.compile(r"/challenge/(?:[^/?#]+/)?error(?:/|\?|$)")
+_VERIFICATION_ERROR_MSG = (
+    "Google verification blocked: couldn't verify phone number / "
+    "too many unsuccessful attempts or device/phone cannot be used (try again later)"
+)
 
 
 def is_security_rejection_present(driver) -> bool:
@@ -37,8 +45,27 @@ def is_security_rejection_present(driver) -> bool:
         return False
 
 
+def _is_visible_recaptcha_element(el) -> bool:
+    """Return True only when a reCAPTCHA widget is actually visible (not invisible/1px)."""
+    if not el.is_displayed():
+        return False
+    src = el.get_attribute("src")
+    if isinstance(src, str) and "size=invisible" in src.lower():
+        return False
+    size = getattr(el, "size", None)
+    if isinstance(size, dict):
+        w = size.get("width")
+        h = size.get("height")
+        if isinstance(w, (int, float)) and isinstance(h, (int, float)) and (w <= 2 or h <= 2):
+            return False
+    return True
+
+
 def is_bot_challenge_present(driver) -> bool:
     try:
+        if is_verification_error_present(driver):
+            return False
+
         url = current_url(driver)
 
         if "challenge/recaptcha" in url or "/recaptcha" in url or "/challenge/rc" in url:
@@ -51,7 +78,7 @@ def is_bot_challenge_present(driver) -> bool:
         if any(el.is_displayed() for el in pw_els):
             return False
 
-        src = page_source(driver)
+        text = visible_text(driver)
         bot_phrases = [
             "confirm you're not a robot",
             "confirm you are not a robot",
@@ -60,7 +87,7 @@ def is_bot_challenge_present(driver) -> bool:
             "type the text you hear or see",
             "enter the text you hear or see",
         ]
-        if any(phrase in src for phrase in bot_phrases):
+        if any(phrase in text for phrase in bot_phrases):
             return True
 
         recaptcha_els = _fast_find_elements(
@@ -68,7 +95,7 @@ def is_bot_challenge_present(driver) -> bool:
             By.CSS_SELECTOR,
             "iframe[src*='recaptcha'], iframe[title*='reCAPTCHA' i], #recaptcha, .g-recaptcha",
         )
-        if any(el.is_displayed() for el in recaptcha_els):
+        if any(_is_visible_recaptcha_element(el) for el in recaptcha_els):
             return True
 
         captcha_els = _fast_find_elements(driver, By.CSS_SELECTOR, "#captchaimg, input#ca, input[name='ca']")
@@ -104,17 +131,19 @@ def is_qr_challenge_present(driver) -> bool:
 def is_verification_error_present(driver) -> bool:
     try:
         url = current_url(driver)
-        if "challenge/iap/error" in url or "/challenge/error" in url:
+        if _CHALLENGE_ERROR_URL_RE.search(url):
             return True
 
-        src = page_source(driver)
+        text = visible_text(driver)
         error_phrases = [
+            "we couldn't verify your phone number",
+            "couldn't verify your phone number",
             "too many unsuccessful attempts",
             "can't be used for verification",
             "try again later, or use another device or phone number to verify",
             "use a different device or phone number",
         ]
-        return any(phrase in src for phrase in error_phrases)
+        return any(phrase in text for phrase in error_phrases)
     except Exception:
         return False
 
@@ -494,6 +523,11 @@ def wait_for_challenge_resolution(
             if cancel_event and cancel_event.is_set():
                 return False
             ensure_active_window(driver)
+            if is_verification_error_present(driver):
+                logger.warning(
+                    f"[FAIL] Verification error page detected during 2FA/phone challenge for {account_email}. Exiting immediately."
+                )
+                return False
             cur_url = driver.current_url.lower()
             if (
                 "myaccount.google.com" in cur_url
@@ -629,7 +663,7 @@ def handle_active_challenges(
     if is_verification_error_present(driver):
         return (
             VerificationStatus.CHALLENGE_REQUIRED,
-            "Google verification blocked: too many unsuccessful attempts or device/phone cannot be used (try again later)",
+            _VERIFICATION_ERROR_MSG,
             True,
         )
 
@@ -645,7 +679,7 @@ def handle_active_challenges(
             if is_verification_error_present(driver):
                 return (
                     VerificationStatus.CHALLENGE_REQUIRED,
-                    "Google verification blocked: too many unsuccessful attempts or device/phone cannot be used (try again later)",
+                    _VERIFICATION_ERROR_MSG,
                     True,
                 )
             return (
@@ -669,7 +703,7 @@ def handle_active_challenges(
             if is_verification_error_present(driver):
                 return (
                     VerificationStatus.CHALLENGE_REQUIRED,
-                    "Google verification blocked: too many unsuccessful attempts or device/phone cannot be used (try again later)",
+                    _VERIFICATION_ERROR_MSG,
                     True,
                 )
             return (
@@ -691,6 +725,12 @@ def handle_active_challenges(
             account_email=account_email,
         )
         if not resolved:
+            if is_verification_error_present(driver):
+                return (
+                    VerificationStatus.CHALLENGE_REQUIRED,
+                    _VERIFICATION_ERROR_MSG,
+                    True,
+                )
             return VerificationStatus.CHALLENGE_REQUIRED, "Security verification or 2FA required", True
         return None, "", True
 
