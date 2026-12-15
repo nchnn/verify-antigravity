@@ -229,6 +229,42 @@ def _emit_step(event_callback, email: str, step: str, detail: str = "", worker_s
         pass
 
 
+_BROWSER_CLOSED_MARKERS = (
+    "no such window",
+    "target window already closed",
+    "invalid session id",
+    "not connected to devtools",
+    "chrome not reachable",
+    "web view not found",
+    "disconnected",
+    "tab crashed",
+    "session deleted",
+    "browser has closed",
+    "forcibly closed",
+    "connection refused",
+    "winerror 10054",
+    "winerror 10061",
+)
+
+
+def _is_browser_closed_error(message: str) -> bool:
+    if not message:
+        return False
+    lowered = str(message).lower()
+    return any(marker in lowered for marker in _BROWSER_CLOSED_MARKERS)
+
+
+def _cleanup_incomplete_profile(browser_manager, email: str, settings) -> bool:
+    if not getattr(settings, "auto_delete_incomplete_profiles", True):
+        return False
+    if email_already_extracted(email, settings):
+        return False
+    try:
+        return bool(browser_manager.delete_profile(email))
+    except Exception:
+        return False
+
+
 def process_account(
     account,
     browser_manager,
@@ -366,6 +402,7 @@ def process_account(
 
     last_error = "Unknown error"
     last_error_is_timeout = False
+    browser_closed_by_user = False
     for attempt in range(1, max_retries + 1):
         if cancel_event and cancel_event.is_set():
             _emit_step(_wrapped_event_callback, account.email, "done", "Cancelled by user", slot_idx)
@@ -404,6 +441,22 @@ def process_account(
                 **login_kwargs,
             )
             duration = time.time() - start_time
+
+            if status not in (VerificationStatus.SUCCESS_VERIFIED, VerificationStatus.ALREADY_VERIFIED):
+                if cancel_event and cancel_event.is_set():
+                    _cleanup_incomplete_profile(browser_manager, account.email, settings)
+                    _emit_step(_wrapped_event_callback, account.email, "done", "Cancelled by user", slot_idx)
+                    return
+                if status == VerificationStatus.ERROR and _is_browser_closed_error(details):
+                    auditor.log_status(
+                        email=account.email,
+                        status=status,
+                        details=details,
+                        duration_seconds=duration,
+                    )
+                    _cleanup_incomplete_profile(browser_manager, account.email, settings)
+                    _emit_step(_wrapped_event_callback, account.email, "done", details, slot_idx)
+                    return
 
             auditor.log_status(
                 email=account.email,
@@ -478,6 +531,9 @@ def process_account(
             err_lower = last_error.lower()
             last_error_is_timeout = "timeout" in err_lower or "timed out" in err_lower
             print(f"[!] Error on attempt {attempt}/{max_retries} for {account.email}: {e}")
+            if _is_browser_closed_error(last_error):
+                browser_closed_by_user = True
+                break
 
         finally:
             if cancel_event and cancel_event.is_set() and hasattr(browser_manager, "force_kill"):
@@ -486,16 +542,19 @@ def process_account(
                 browser_manager.close()
 
     if cancel_event and cancel_event.is_set():
+        _cleanup_incomplete_profile(browser_manager, account.email, settings)
         _emit_step(_wrapped_event_callback, account.email, "done", "Cancelled by user", slot_idx)
         return
 
     duration = time.time() - start_time if 'start_time' in locals() else 0.0
     if (
-        not last_error_is_timeout
-        and not (cancel_event and cancel_event.is_set())
+        (browser_closed_by_user or not last_error_is_timeout)
         and not email_already_extracted(account.email, settings)
     ):
-        browser_manager.delete_profile(account.email)
+        if browser_closed_by_user:
+            _cleanup_incomplete_profile(browser_manager, account.email, settings)
+        else:
+            browser_manager.delete_profile(account.email)
     print(f"[FAIL] All {max_retries} attempts failed for {account.email}. Marking as ERROR.")
     auditor.log_status(
         email=account.email,

@@ -35,6 +35,8 @@ function buildFormState(settings) {
     ag_client_secret: "",
     max_concurrent_workers: settings.max_concurrent_workers ?? 1,
     browser_window_mode: settings.browser_window_mode || "background",
+    mini_window_corner: settings.mini_window_corner || "top_left",
+    mini_window_size: settings.mini_window_size || "medium",
     worker_stagger_seconds: settings.worker_stagger_seconds ?? 1.5,
     auto_focus_on_challenge: settings.auto_focus_on_challenge !== false,
     keep_awake_during_run: settings.keep_awake_during_run !== false,
@@ -43,6 +45,7 @@ function buildFormState(settings) {
     browser_headless: Boolean(settings.browser_headless),
     persistent_profiles: Boolean(settings.persistent_profiles),
     auto_clean_profile_caches: settings.auto_clean_profile_caches !== false,
+    auto_delete_incomplete_profiles: settings.auto_delete_incomplete_profiles !== false,
     disable_save_password_prompt: settings.disable_save_password_prompt !== false,
     verification_method: settings.verification_method || "qr",
     extract_tokens: Boolean(settings.extract_tokens),
@@ -510,8 +513,8 @@ export function SettingsPage() {
             label: "Browser Window Mode",
             envKey: "BROWSER_WINDOW_MODE",
             helper:
-              "Background runs Chrome off-screen without throttling; Tiled arranges parallel windows in a grid.",
-            keywords: "window mode background tiled normal headless",
+              "Background runs Chrome off-screen; Tiled arranges windows in a grid; Mini Dock pins compact windows always-on-top along a screen edge.",
+            keywords: "window mode background tiled mini dock normal headless",
             control: (
               <select
                 value={form.browser_window_mode}
@@ -520,8 +523,48 @@ export function SettingsPage() {
               >
                 <option value="background">Background</option>
                 <option value="tiled">Tiled Grid</option>
+                <option value="mini">Mini Dock</option>
                 <option value="normal">Normal</option>
                 <option value="headless">Headless (Risk)</option>
+              </select>
+            ),
+          },
+          {
+            key: "mini_window_corner",
+            label: "Mini Dock Corner",
+            envKey: "MINI_WINDOW_CORNER",
+            helper:
+              "Starting corner on your monitor where Mini Dock Chrome windows line up before stacking.",
+            keywords: "mini dock corner anchor top bottom left right",
+            control: (
+              <select
+                value={form.mini_window_corner}
+                onChange={(e) => saveImmediate("mini_window_corner", e.target.value)}
+                className="va-input w-full sm:w-44 rounded-lg px-3 py-1.5 text-sm"
+              >
+                <option value="top_left">Top-Left</option>
+                <option value="top_right">Top-Right</option>
+                <option value="bottom_left">Bottom-Left</option>
+                <option value="bottom_right">Bottom-Right</option>
+              </select>
+            ),
+          },
+          {
+            key: "mini_window_size",
+            label: "Mini Dock Size",
+            envKey: "MINI_WINDOW_SIZE",
+            helper:
+              "Window size preset for Mini Dock mode, auto-scaled so QR codes and CAPTCHAs stay visible.",
+            keywords: "mini dock size preset small medium large zoom",
+            control: (
+              <select
+                value={form.mini_window_size}
+                onChange={(e) => saveImmediate("mini_window_size", e.target.value)}
+                className="va-input w-full sm:w-44 rounded-lg px-3 py-1.5 text-sm"
+              >
+                <option value="small">Small (380×480)</option>
+                <option value="medium">Medium (440×540)</option>
+                <option value="large">Large (520×620)</option>
               </select>
             ),
           },
@@ -666,6 +709,21 @@ export function SettingsPage() {
                 checked={form.auto_clean_profile_caches}
                 onChange={(val) => saveImmediate("auto_clean_profile_caches", val)}
                 label="Auto-Clean Profile Caches"
+              />
+            ),
+          },
+          {
+            key: "auto_delete_incomplete_profiles",
+            label: "Auto-Delete Incomplete Profiles",
+            envKey: "AUTO_DELETE_INCOMPLETE_PROFILES",
+            helper:
+              "Deletes an unverified account's Chrome profile folder if Chrome is killed, stopped, or closed mid-run.",
+            keywords: "delete incomplete profile kill cancel close cleanup",
+            control: (
+              <ToggleSwitch
+                checked={form.auto_delete_incomplete_profiles}
+                onChange={(val) => saveImmediate("auto_delete_incomplete_profiles", val)}
+                label="Auto-Delete Incomplete Profiles"
               />
             ),
           },

@@ -15,7 +15,13 @@ from config.settings import get_settings
 
 logger = logging.getLogger("AntigravityAuditor")
 
-VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless"}
+VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless", "mini"}
+
+MINI_SIZE_PRESETS = {
+    "small": (380, 480, 0.72),
+    "medium": (440, 540, 0.82),
+    "large": (520, 620, 0.92),
+}
 
 PROFILE_CLEANABLE_SUBPATHS = (
     "optimization_guide_model_store",
@@ -180,6 +186,79 @@ def get_tiled_rect(worker_slot: int, total_slots: int) -> Tuple[int, int, int, i
     return col * w, row * h, w, h
 
 
+def _get_work_area() -> Tuple[int, int, int, int]:
+    """Return usable desktop work area (x, y, width, height) excluding taskbar."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            import ctypes.wintypes
+
+            rect = ctypes.wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+                w = max(640, int(rect.right - rect.left))
+                h = max(480, int(rect.bottom - rect.top))
+                return int(rect.left), int(rect.top), w, h
+        except Exception:
+            pass
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            w = max(800, int(user32.GetSystemMetrics(0)))
+            h = max(600, int(user32.GetSystemMetrics(1)) - 48)
+            return 0, 0, w, h
+        except Exception:
+            pass
+    return 0, 0, 1920, 1032
+
+
+def get_mini_dock_rect(
+    worker_slot: int,
+    corner: str = "top_left",
+    size_preset: str = "medium",
+    work_area: Optional[Tuple[int, int, int, int]] = None,
+) -> Tuple[int, int, int, int, float]:
+    """Compute (x, y, width, height, scale) for a Mini Dock Chrome window.
+
+    Windows fill a single horizontal line starting from the chosen anchor corner
+    and cascade-stack on that same line once the monitor width is filled.
+    """
+    work_x, work_y, work_w, work_h = work_area if work_area is not None else _get_work_area()
+    margin = 8
+    gap = 8
+    cascade_step = 24
+
+    base_w, base_h, scale = MINI_SIZE_PRESETS.get(
+        (size_preset or "medium").strip().lower(),
+        MINI_SIZE_PRESETS["medium"],
+    )
+    w = min(base_w, max(280, work_w - margin * 2))
+    h = min(base_h, max(320, work_h - margin * 2))
+
+    per_line = max(1, (work_w - margin * 2 + gap) // (w + gap))
+    slot = max(0, int(worker_slot))
+    col = slot % per_line
+    stack_layer = slot // per_line
+
+    norm_corner = (corner or "top_left").strip().lower()
+    from_right = norm_corner in ("top_right", "bottom_right")
+    from_bottom = norm_corner in ("bottom_left", "bottom_right")
+
+    if from_right:
+        x = work_x + work_w - margin - w - col * (w + gap) - stack_layer * cascade_step
+    else:
+        x = work_x + margin + col * (w + gap) + stack_layer * cascade_step
+
+    if from_bottom:
+        y = work_y + work_h - margin - h - stack_layer * cascade_step
+    else:
+        y = work_y + margin + stack_layer * cascade_step
+
+    x = max(work_x, min(x, work_x + work_w - w))
+    y = max(work_y, min(y, work_y + work_h - h))
+    return int(x), int(y), int(w), int(h), float(scale)
+
+
 def kill_profile_chrome(profile_path: Optional[Path]) -> int:
     if not profile_path:
         return 0
@@ -245,7 +324,7 @@ def _prepare_slot_driver_executable(profiles_dir: Path, worker_slot: int, chrome
         return None
 
 
-def _win32_bring_pid_tree_to_front(root_pids: set[int]) -> bool:
+def _win32_bring_pid_tree_to_front(root_pids: set[int], keep_topmost: bool = False) -> bool:
     if sys.platform != "win32" or not root_pids:
         return False
     try:
@@ -301,7 +380,8 @@ def _win32_bring_pid_tree_to_front(root_pids: set[int]) -> bool:
         for hwnd in matched:
             user32.ShowWindow(hwnd, SW_RESTORE)
             user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
-            user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+            if not keep_topmost:
+                user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
             try:
                 _force_foreground(hwnd)
             except Exception as fe:
@@ -499,6 +579,7 @@ class BrowserManager:
         options = uc.ChromeOptions()
         chrome_ver = self._detect_chrome_version()
 
+        mini_rect = None
         if self.window_mode == "headless":
             options.add_argument("--headless=new")
             options.add_argument("--window-size=1920,1080")
@@ -510,6 +591,16 @@ class BrowserManager:
             tx, ty, tw, th = get_tiled_rect(self.worker_slot, self.total_slots)
             options.add_argument(f"--window-position={tx},{ty}")
             options.add_argument(f"--window-size={tw},{th}")
+        elif self.window_mode == "mini":
+            mx, my, mw, mh, mscale = get_mini_dock_rect(
+                self.worker_slot,
+                getattr(self.settings, "mini_window_corner", "top_left"),
+                getattr(self.settings, "mini_window_size", "medium"),
+            )
+            mini_rect = (mx, my, mw, mh)
+            options.add_argument(f"--window-position={mx},{my}")
+            options.add_argument(f"--window-size={mw},{mh}")
+            options.add_argument(f"--force-device-scale-factor={mscale}")
         else:
             options.add_argument("--window-size=1280,900")
 
@@ -593,6 +684,14 @@ class BrowserManager:
                 self.driver.set_page_load_timeout(self.settings.page_timeout_seconds)
                 self.driver.implicitly_wait(10)
 
+                if mini_rect is not None:
+                    mx, my, mw, mh = mini_rect
+                    try:
+                        self.driver.set_window_rect(x=mx, y=my, width=mw, height=mh)
+                    except Exception:
+                        pass
+                    _win32_bring_pid_tree_to_front(self._collect_chrome_pids(), keep_topmost=True)
+
                 return self.driver
             except Exception as e:
                 logger.error(f"Failed to launch Chrome driver: {e}")
@@ -641,7 +740,7 @@ class BrowserManager:
             except Exception:
                 pass
             pids = self._collect_chrome_pids()
-            _win32_bring_pid_tree_to_front(pids)
+            _win32_bring_pid_tree_to_front(pids, keep_topmost=(self.window_mode == "mini"))
             return True
         except Exception as e:
             logger.debug(f"bring_to_front failed: {e}")

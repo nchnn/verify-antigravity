@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 
 from auth.db_sync import NineRouterDbSync
 from config.settings import get_settings
-from core.account_processor import force_kill_chrome
+from core.account_processor import email_already_extracted, force_kill_chrome
 from core.browser import BrowserManager
 from loaders.account_loader import AccountLoader
 from storage.database import read_tokens_map
@@ -137,7 +137,30 @@ def hide_worker(slot_id: str):
 @router.post("/api/system/kill-chrome")
 def kill_chrome():
     rm = get_run_manager()
-    if rm.get_status().get("state") in ("running", "stopping"):
+    status = rm.get_status()
+    active_emails: list[str] = []
+    seen_emails: set[str] = set()
+    for w in status.get("workers", []) or []:
+        em = (w.get("email") or "").strip()
+        if em and em not in seen_emails:
+            seen_emails.add(em)
+            active_emails.append(em)
+    cur_acc = (status.get("current_account") or "").strip()
+    if cur_acc and cur_acc not in seen_emails:
+        seen_emails.add(cur_acc)
+        active_emails.append(cur_acc)
+
+    if status.get("state") in ("running", "stopping"):
         rm.stop_run()
     killed = force_kill_chrome(automation_only=True)
-    return {"ok": True, "killed": killed}
+
+    deleted_profiles = 0
+    settings = get_settings()
+    if getattr(settings, "auto_delete_incomplete_profiles", True) and active_emails:
+        bm = BrowserManager()
+        for em in active_emails:
+            if not email_already_extracted(em, settings):
+                if bm.delete_profile(em):
+                    deleted_profiles += 1
+
+    return {"ok": True, "killed": killed, "deleted_profiles": deleted_profiles}

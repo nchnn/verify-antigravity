@@ -35,12 +35,15 @@ def read_settings():
             "antigravity_portal_url": cfg.antigravity_portal_url,
             "browser_headless": cfg.browser_headless,
             "browser_window_mode": cfg.browser_window_mode,
+            "mini_window_corner": cfg.mini_window_corner,
+            "mini_window_size": cfg.mini_window_size,
             "max_concurrent_workers": cfg.max_concurrent_workers,
             "keep_awake_during_run": cfg.keep_awake_during_run,
             "auto_focus_on_challenge": cfg.auto_focus_on_challenge,
             "worker_stagger_seconds": cfg.worker_stagger_seconds,
             "persistent_profiles": cfg.persistent_profiles,
             "auto_clean_profile_caches": cfg.auto_clean_profile_caches,
+            "auto_delete_incomplete_profiles": cfg.auto_delete_incomplete_profiles,
             "disable_save_password_prompt": cfg.disable_save_password_prompt,
             "verification_method": cfg.verification_method,
             "extract_tokens": cfg.extract_tokens,
@@ -73,6 +76,10 @@ def write_settings(body: SettingsUpdateRequest):
         updates["BROWSER_HEADLESS"] = "true" if body.browser_headless else "false"
     if body.browser_window_mode is not None:
         updates["BROWSER_WINDOW_MODE"] = body.browser_window_mode
+    if body.mini_window_corner is not None:
+        updates["MINI_WINDOW_CORNER"] = body.mini_window_corner
+    if body.mini_window_size is not None:
+        updates["MINI_WINDOW_SIZE"] = body.mini_window_size
     if body.max_concurrent_workers is not None:
         updates["MAX_CONCURRENT_WORKERS"] = str(body.max_concurrent_workers)
     if body.keep_awake_during_run is not None:
@@ -85,6 +92,10 @@ def write_settings(body: SettingsUpdateRequest):
         updates["PERSISTENT_PROFILES"] = "true" if body.persistent_profiles else "false"
     if body.auto_clean_profile_caches is not None:
         updates["AUTO_CLEAN_PROFILE_CACHES"] = "true" if body.auto_clean_profile_caches else "false"
+    if body.auto_delete_incomplete_profiles is not None:
+        updates["AUTO_DELETE_INCOMPLETE_PROFILES"] = (
+            "true" if body.auto_delete_incomplete_profiles else "false"
+        )
     if body.disable_save_password_prompt is not None:
         updates["DISABLE_SAVE_PASSWORD_PROMPT"] = (
             "true" if body.disable_save_password_prompt else "false"

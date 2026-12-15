@@ -14,8 +14,10 @@ else:
     load_dotenv()
 
 
-_VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless"}
+_VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless", "mini"}
 _VALID_VERIFICATION_METHODS = {"qr", "selfie", "manual"}
+_VALID_MINI_CORNERS = {"top_left", "top_right", "bottom_left", "bottom_right"}
+_VALID_MINI_SIZES = {"small", "medium", "large"}
 
 
 def _parse_window_mode(raw: str) -> str:
@@ -26,6 +28,16 @@ def _parse_window_mode(raw: str) -> str:
 def _parse_verification_method(raw: str) -> str:
     val = (raw or "qr").strip().lower()
     return val if val in _VALID_VERIFICATION_METHODS else "qr"
+
+
+def _parse_mini_corner(raw: str) -> str:
+    val = (raw or "top_left").strip().lower()
+    return val if val in _VALID_MINI_CORNERS else "top_left"
+
+
+def _parse_mini_size(raw: str) -> str:
+    val = (raw or "medium").strip().lower()
+    return val if val in _VALID_MINI_SIZES else "medium"
 
 
 def _clamp_workers(raw: str) -> int:
@@ -60,6 +72,8 @@ class Settings:
     )
     browser_headless: bool = os.getenv("BROWSER_HEADLESS", "false").lower() == "true"
     browser_window_mode: str = _parse_window_mode(os.getenv("BROWSER_WINDOW_MODE", "background"))
+    mini_window_corner: str = _parse_mini_corner(os.getenv("MINI_WINDOW_CORNER", "top_left"))
+    mini_window_size: str = _parse_mini_size(os.getenv("MINI_WINDOW_SIZE", "medium"))
     max_concurrent_workers: int = _clamp_workers(os.getenv("MAX_CONCURRENT_WORKERS", "1"))
     keep_awake_during_run: bool = os.getenv("KEEP_AWAKE_DURING_RUN", "true").lower() == "true"
     auto_focus_on_challenge: bool = os.getenv("AUTO_FOCUS_ON_CHALLENGE", "true").lower() == "true"
@@ -68,6 +82,9 @@ class Settings:
     action_delay_seconds: float = float(os.getenv("ACTION_DELAY_SECONDS", "0.8"))
     persistent_profiles: bool = os.getenv("PERSISTENT_PROFILES", "true").lower() == "true"
     auto_clean_profile_caches: bool = os.getenv("AUTO_CLEAN_PROFILE_CACHES", "true").lower() == "true"
+    auto_delete_incomplete_profiles: bool = (
+        os.getenv("AUTO_DELETE_INCOMPLETE_PROFILES", "true").lower() == "true"
+    )
     disable_save_password_prompt: bool = (
         os.getenv("DISABLE_SAVE_PASSWORD_PROMPT", "true").lower() == "true"
     )
@@ -131,6 +148,8 @@ def reload_settings() -> Settings:
         antigravity_portal_url=os.getenv("ANTIGRAVITY_PORTAL_URL", "https://antigravity.google/docs"),
         browser_headless=os.getenv("BROWSER_HEADLESS", "false").lower() == "true",
         browser_window_mode=_parse_window_mode(os.getenv("BROWSER_WINDOW_MODE", "background")),
+        mini_window_corner=_parse_mini_corner(os.getenv("MINI_WINDOW_CORNER", "top_left")),
+        mini_window_size=_parse_mini_size(os.getenv("MINI_WINDOW_SIZE", "medium")),
         max_concurrent_workers=_clamp_workers(os.getenv("MAX_CONCURRENT_WORKERS", "1")),
         keep_awake_during_run=os.getenv("KEEP_AWAKE_DURING_RUN", "true").lower() == "true",
         auto_focus_on_challenge=os.getenv("AUTO_FOCUS_ON_CHALLENGE", "true").lower() == "true",
@@ -139,6 +158,9 @@ def reload_settings() -> Settings:
         action_delay_seconds=float(os.getenv("ACTION_DELAY_SECONDS", "0.8")),
         persistent_profiles=os.getenv("PERSISTENT_PROFILES", "true").lower() == "true",
         auto_clean_profile_caches=os.getenv("AUTO_CLEAN_PROFILE_CACHES", "true").lower() == "true",
+        auto_delete_incomplete_profiles=(
+            os.getenv("AUTO_DELETE_INCOMPLETE_PROFILES", "true").lower() == "true"
+        ),
         disable_save_password_prompt=(
             os.getenv("DISABLE_SAVE_PASSWORD_PROMPT", "true").lower() == "true"
         ),

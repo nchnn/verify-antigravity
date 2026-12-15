@@ -415,6 +415,7 @@ export function DashboardPage() {
               >
                 <option value="background">Background</option>
                 <option value="tiled">Tiled Grid</option>
+                <option value="mini">Mini Dock</option>
                 <option value="normal">Normal</option>
                 <option value="headless">Headless (Risk)</option>
               </select>

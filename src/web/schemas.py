@@ -82,7 +82,7 @@ class RunStartRequest(BaseModel):
         if v is None:
             return None
         cleaned = v.strip().lower()
-        if cleaned not in {"background", "tiled", "normal", "headless"}:
+        if cleaned not in {"background", "tiled", "normal", "headless", "mini"}:
             raise ValueError("Invalid window_mode")
         return cleaned
 
@@ -94,12 +94,15 @@ class SettingsUpdateRequest(BaseModel):
     antigravity_portal_url: Optional[str] = Field(default=None, min_length=1, max_length=512)
     browser_headless: Optional[bool] = None
     browser_window_mode: Optional[str] = None
+    mini_window_corner: Optional[str] = None
+    mini_window_size: Optional[str] = None
     max_concurrent_workers: Optional[int] = Field(default=None, ge=1, le=10)
     keep_awake_during_run: Optional[bool] = None
     auto_focus_on_challenge: Optional[bool] = None
     worker_stagger_seconds: Optional[float] = Field(default=None, ge=0.0, le=30.0)
     persistent_profiles: Optional[bool] = None
     auto_clean_profile_caches: Optional[bool] = None
+    auto_delete_incomplete_profiles: Optional[bool] = None
     disable_save_password_prompt: Optional[bool] = None
     verification_method: Optional[str] = None
     extract_tokens: Optional[bool] = None
@@ -120,8 +123,28 @@ class SettingsUpdateRequest(BaseModel):
         if v is None:
             return None
         cleaned = v.strip().lower()
-        if cleaned not in {"background", "tiled", "normal", "headless"}:
+        if cleaned not in {"background", "tiled", "normal", "headless", "mini"}:
             raise ValueError("Invalid browser_window_mode")
+        return cleaned
+
+    @field_validator("mini_window_corner")
+    @classmethod
+    def valid_mini_window_corner(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if cleaned not in {"top_left", "top_right", "bottom_left", "bottom_right"}:
+            raise ValueError("Invalid mini_window_corner")
+        return cleaned
+
+    @field_validator("mini_window_size")
+    @classmethod
+    def valid_mini_window_size(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if cleaned not in {"small", "medium", "large"}:
+            raise ValueError("Invalid mini_window_size")
         return cleaned
 
     @field_validator("verification_method")
