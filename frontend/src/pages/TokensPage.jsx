@@ -238,9 +238,9 @@ export function TokensPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="w-full max-w-6xl mx-auto flex-1 min-h-0 flex flex-col gap-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-theme-primary tracking-tight">
             Verified Tokens & 9router Sync
@@ -322,7 +322,7 @@ export function TokensPage() {
       </div>
 
       {/* Filters */}
-      <div className="va-card p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 va-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full sm:w-64">
             <Search
@@ -408,10 +408,10 @@ export function TokensPage() {
       </div>
 
       {/* Table */}
-      <div className="va-card overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="va-card flex-1 min-h-[200px] flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-auto scroll-contain">
           <table className="w-full text-xs text-left">
-            <thead className="bg-elevated text-theme-muted border-b border-theme">
+            <thead className="va-thead-sticky text-theme-muted">
               <tr>
                 <th className="p-3">Email</th>
                 <th className="p-3">Source</th>

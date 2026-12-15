@@ -1,8 +1,9 @@
 /*
  * File: SettingsPage.jsx
  * Created: 2026-12-13 11:55 PM
- * Last Modified: 2026-12-13 11:55 PM
- * Live .env Settings editor with section jump pills, info hints, and translucent sticky save bar.
+ * Last Modified: 2026-12-16 12:35 AM
+ * Live .env Settings editor with Linear/macOS grouped rows, tactile switches,
+ * unit-suffixed numeric inputs, and origin-aware .env key tooltips.
  */
 
 import { useEffect, useState } from "react";
@@ -16,6 +17,7 @@ import {
   Info,
   Loader2,
   Lock,
+  RotateCcw,
   Save,
   XCircle,
 } from "lucide-react";
@@ -24,6 +26,7 @@ import { api } from "../lib/api.js";
 import { useAppStore } from "../lib/useAppStore.jsx";
 import { Button } from "../components/ui/Button.jsx";
 import { InfoHint } from "../components/ui/InfoHint.jsx";
+import { AppTooltip } from "../components/ui/Tooltip.jsx";
 
 const SECTIONS = [
   { id: "sec-creds", label: "Credentials", icon: Lock },
@@ -32,6 +35,130 @@ const SECTIONS = [
   { id: "sec-timeouts", label: "Timeouts", icon: Clock },
   { id: "sec-9router", label: "9router", icon: Database },
 ];
+
+function buildFormState(settings) {
+  return {
+    default_account_password: "",
+    ag_client_id: "",
+    ag_client_secret: "",
+    max_concurrent_workers: settings.max_concurrent_workers ?? 1,
+    browser_window_mode: settings.browser_window_mode || "background",
+    worker_stagger_seconds: settings.worker_stagger_seconds ?? 1.5,
+    auto_focus_on_challenge: settings.auto_focus_on_challenge !== false,
+    keep_awake_during_run: settings.keep_awake_during_run !== false,
+    antigravity_portal_url: settings.antigravity_portal_url || "",
+    chrome_version_main: settings.chrome_version_main ?? "",
+    browser_headless: Boolean(settings.browser_headless),
+    persistent_profiles: Boolean(settings.persistent_profiles),
+    auto_clean_profile_caches: settings.auto_clean_profile_caches !== false,
+    extract_tokens: Boolean(settings.extract_tokens),
+    page_timeout_seconds: settings.page_timeout_seconds ?? 30,
+    action_delay_seconds: settings.action_delay_seconds ?? 0.8,
+    chrome_launch_timeout_seconds: settings.chrome_launch_timeout_seconds ?? 60,
+    max_retries_per_account: settings.max_retries_per_account ?? 2,
+    challenge_timeout_seconds: settings.challenge_timeout_seconds ?? 120,
+    phone_validation_timeout_seconds: settings.phone_validation_timeout_seconds ?? 120,
+    nine_router_db_path: settings.nine_router_db_path || "",
+    auto_register_9router: Boolean(settings.auto_register_9router),
+  };
+}
+
+function SettingGroup({ id, icon: Icon, title, description, badge = null, children }) {
+  return (
+    <section id={id} className="scroll-mt-4">
+      <div className="mb-2.5 px-1 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-theme-primary flex items-center gap-2">
+            <Icon className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+            <span>{title}</span>
+          </h2>
+          {description && (
+            <p className="text-xs text-theme-muted mt-0.5 leading-relaxed">{description}</p>
+          )}
+        </div>
+        {badge && <div className="shrink-0">{badge}</div>}
+      </div>
+      <div className="va-card overflow-hidden divide-theme">{children}</div>
+    </section>
+  );
+}
+
+function SettingRow({ label, envKey, helper, badge = null, control }) {
+  return (
+    <div className="va-setting-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-8 px-5 py-3.5">
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[13px] font-medium text-theme-primary">{label}</span>
+          {badge}
+          {envKey && <InfoHint text={`.env key: ${envKey}`} />}
+        </div>
+        {helper && (
+          <p className="text-xs text-theme-muted leading-relaxed mt-0.5">{helper}</p>
+        )}
+      </div>
+      <div className="shrink-0">{control}</div>
+    </div>
+  );
+}
+
+function ToggleSwitch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className="va-switch"
+    >
+      <span className="va-switch-thumb" />
+    </button>
+  );
+}
+
+function UnitNumberInput({ value, onChange, unit, min, max, step, placeholder }) {
+  return (
+    <div className="va-input-group w-full sm:w-32 px-3 py-1.5">
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+        className="w-full min-w-0 bg-transparent text-right font-mono tabular-nums text-sm text-theme-primary placeholder:text-theme-muted focus:outline-none"
+      />
+      {unit && (
+        <span className="font-mono text-[11px] text-theme-muted select-none ml-2 shrink-0">
+          {unit}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function SecretStatusBadge({ configured, masked }) {
+  const pill = (
+    <span
+      className={`inline-flex items-center whitespace-nowrap shrink-0 text-[10.5px] font-medium px-2 py-0.5 rounded-full border ${
+        configured
+          ? "bg-emerald-500/12 text-emerald-400 border-emerald-500/25"
+          : "bg-elevated text-theme-muted border-theme"
+      }`}
+    >
+      {configured ? "Configured" : "Not set"}
+    </span>
+  );
+
+  if (!configured) return pill;
+
+  return (
+    <AppTooltip content={masked ? `Masked value: ${masked}` : "Configured in .env"}>
+      {pill}
+    </AppTooltip>
+  );
+}
 
 export function SettingsPage() {
   const { settings, refreshSettings, refreshHealth } = useAppStore();
@@ -42,36 +169,13 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (!settings) return;
-    setForm({
-      default_account_password: "",
-      ag_client_id: "",
-      ag_client_secret: "",
-      max_concurrent_workers: settings.max_concurrent_workers ?? 1,
-      browser_window_mode: settings.browser_window_mode || "background",
-      worker_stagger_seconds: settings.worker_stagger_seconds ?? 1.5,
-      auto_focus_on_challenge: settings.auto_focus_on_challenge !== false,
-      keep_awake_during_run: settings.keep_awake_during_run !== false,
-      antigravity_portal_url: settings.antigravity_portal_url || "",
-      chrome_version_main: settings.chrome_version_main ?? "",
-      browser_headless: Boolean(settings.browser_headless),
-      persistent_profiles: Boolean(settings.persistent_profiles),
-      auto_clean_profile_caches: settings.auto_clean_profile_caches !== false,
-      extract_tokens: Boolean(settings.extract_tokens),
-      page_timeout_seconds: settings.page_timeout_seconds ?? 30,
-      action_delay_seconds: settings.action_delay_seconds ?? 0.8,
-      chrome_launch_timeout_seconds: settings.chrome_launch_timeout_seconds ?? 60,
-      max_retries_per_account: settings.max_retries_per_account ?? 2,
-      challenge_timeout_seconds: settings.challenge_timeout_seconds ?? 120,
-      phone_validation_timeout_seconds: settings.phone_validation_timeout_seconds ?? 120,
-      nine_router_db_path: settings.nine_router_db_path || "",
-      auto_register_9router: Boolean(settings.auto_register_9router),
-    });
+    setForm(buildFormState(settings));
     setDirty(false);
   }, [settings]);
 
   if (!settings || !form) {
     return (
-      <div className="max-w-4xl mx-auto p-6 text-sm text-theme-muted flex items-center gap-2">
+      <div className="max-w-3xl mx-auto p-6 text-sm text-theme-muted flex items-center gap-2">
         <Loader2 className="w-4 h-4 va-spin" aria-hidden="true" />
         <span>Loading settings...</span>
       </div>
@@ -81,6 +185,11 @@ export function SettingsPage() {
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setDirty(true);
+  };
+
+  const handleReset = () => {
+    setForm(buildFormState(settings));
+    setDirty(false);
   };
 
   const handleSubmit = async (e) => {
@@ -134,11 +243,13 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+    <div className="max-w-3xl mx-auto space-y-8 pb-10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-theme-primary tracking-tight">Settings (.env)</h1>
+          <h1 className="text-xl font-semibold text-theme-primary tracking-[-0.02em]">
+            Settings (.env)
+          </h1>
           <p className="text-xs text-theme-secondary mt-0.5">
             Changes write safely to .env and reload settings immediately without restarting
           </p>
@@ -167,340 +278,369 @@ export function SettingsPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-8">
         {/* Credentials */}
-        <section id="sec-creds" className="va-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-theme-primary border-b border-theme pb-2 flex items-center gap-2">
-            <Lock className="w-4 h-4 text-accent" aria-hidden="true" />
-            <span>Credentials & OAuth (Write-Only)</span>
-            <InfoHint text="Existing secret values are never sent back to the browser. Leave blank to keep current values." />
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1 break-all">
-                DEFAULT_ACCOUNT_PASSWORD{" "}
-                <span className="font-mono text-theme-muted ml-1">
-                  {settings.default_account_password_configured
-                    ? `(${settings.default_account_password_masked})`
-                    : "(not set)"}
-                </span>
-              </label>
+        <SettingGroup
+          id="sec-creds"
+          icon={Lock}
+          title="Credentials & OAuth"
+          description="Default login credentials and Google OAuth client keys. Existing secrets are never sent back to the browser — leave blank to keep current values."
+          badge={
+            <span className="text-[11px] px-2 py-0.5 rounded-full border border-theme bg-elevated text-theme-muted">
+              Write-Only
+            </span>
+          }
+        >
+          <SettingRow
+            label="Default Account Password"
+            envKey="DEFAULT_ACCOUNT_PASSWORD"
+            helper="Fallback password used for accounts in accounts.txt that do not specify their own password."
+            badge={
+              <SecretStatusBadge
+                configured={settings.default_account_password_configured}
+                masked={settings.default_account_password_masked}
+              />
+            }
+            control={
               <input
                 type="password"
                 placeholder="Leave blank to keep existing"
                 value={form.default_account_password}
                 onChange={(e) => updateField("default_account_password", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm"
               />
-            </div>
+            }
+          />
 
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1 break-all">
-                AG_CLIENT_ID{" "}
-                <span className="font-mono text-theme-muted ml-1">
-                  {settings.ag_client_id_configured
-                    ? `(${settings.ag_client_id_masked})`
-                    : "(not set)"}
-                </span>
-              </label>
+          <SettingRow
+            label="Antigravity OAuth Client ID"
+            envKey="AG_CLIENT_ID"
+            helper="Google Cloud OAuth client ID used when exchanging authorization codes for Antigravity tokens."
+            badge={
+              <SecretStatusBadge
+                configured={settings.ag_client_id_configured}
+                masked={settings.ag_client_id_masked}
+              />
+            }
+            control={
               <input
                 type="password"
                 placeholder="Leave blank to keep existing"
                 value={form.ag_client_id}
                 onChange={(e) => updateField("ag_client_id", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm"
               />
-            </div>
+            }
+          />
 
-            <div className="md:col-span-2">
-              <label className="block text-xs text-theme-secondary mb-1 break-all">
-                AG_CLIENT_SECRET{" "}
-                <span className="font-mono text-theme-muted ml-1">
-                  {settings.ag_client_secret_configured
-                    ? `(${settings.ag_client_secret_masked})`
-                    : "(not set)"}
-                </span>
-              </label>
+          <SettingRow
+            label="Antigravity OAuth Client Secret"
+            envKey="AG_CLIENT_SECRET"
+            helper="Matching Google Cloud OAuth client secret paired with AG_CLIENT_ID for token extraction and refresh."
+            badge={
+              <SecretStatusBadge
+                configured={settings.ag_client_secret_configured}
+                masked={settings.ag_client_secret_masked}
+              />
+            }
+            control={
               <input
                 type="password"
                 placeholder="Leave blank to keep existing"
                 value={form.ag_client_secret}
                 onChange={(e) => updateField("ag_client_secret", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm"
               />
-            </div>
-          </div>
-        </section>
+            }
+          />
+        </SettingGroup>
 
         {/* Workers */}
-        <section id="sec-workers" className="va-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-theme-primary border-b border-theme pb-2 flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-accent" aria-hidden="true" />
-            <span>Parallel Workers & Background Execution</span>
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="flex items-center gap-1.5 text-xs text-theme-secondary mb-1">
-                <span>MAX_CONCURRENT_WORKERS (1-10)</span>
-                <InfoHint text="Uses ~400-600MB RAM per active Chrome worker" />
-              </label>
-              <input
-                type="number"
+        <SettingGroup
+          id="sec-workers"
+          icon={Cpu}
+          title="Parallel Workers & Execution"
+          description="Control how many Chrome instances run at once, how their windows behave, and power management during runs."
+        >
+          <SettingRow
+            label="Max Concurrent Workers"
+            envKey="MAX_CONCURRENT_WORKERS"
+            helper="Number of Chrome browsers running in parallel (1–10). Each worker uses ~400–600 MB RAM."
+            control={
+              <UnitNumberInput
                 min={1}
                 max={10}
+                unit="workers"
                 value={form.max_concurrent_workers}
                 onChange={(e) => updateField("max_concurrent_workers", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
+            }
+          />
 
-            <div>
-              <label className="flex items-center gap-1.5 text-xs text-theme-secondary mb-1">
-                <span>BROWSER_WINDOW_MODE</span>
-                <InfoHint text="Background runs Chrome off-screen without occlusion throttling" />
-              </label>
+          <SettingRow
+            label="Browser Window Mode"
+            envKey="BROWSER_WINDOW_MODE"
+            helper="Background runs Chrome off-screen without throttling; Tiled arranges parallel windows in a grid."
+            control={
               <select
                 value={form.browser_window_mode}
                 onChange={(e) => updateField("browser_window_mode", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm"
               >
                 <option value="background">Background / Off-Screen</option>
                 <option value="tiled">Tiled Grid</option>
                 <option value="normal">Normal</option>
                 <option value="headless">Headless (Detection Risk)</option>
               </select>
-            </div>
+            }
+          />
 
-            <div>
-              <label className="flex items-center gap-1.5 text-xs text-theme-secondary mb-1">
-                <span>WORKER_STAGGER_SECONDS</span>
-                <InfoHint text="Delay between launching parallel Chrome workers to reduce CPU spikes" />
-              </label>
-              <input
-                type="number"
-                step="0.1"
+          <SettingRow
+            label="Worker Stagger Delay"
+            envKey="WORKER_STAGGER_SECONDS"
+            helper="Wait time between launching each parallel Chrome worker to reduce CPU and disk spikes at startup."
+            control={
+              <UnitNumberInput
                 min={0}
                 max={30}
+                step="0.1"
+                unit="sec"
                 value={form.worker_stagger_seconds}
                 onChange={(e) => updateField("worker_stagger_seconds", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-          </div>
+            }
+          />
 
-          <div className="flex flex-col gap-2.5 pt-1 text-xs text-theme-secondary">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Auto-Focus on Human Challenge"
+            envKey="AUTO_FOCUS_ON_CHALLENGE"
+            helper="Brings Chrome to the front only when manual action (QR, CAPTCHA, or phone verification) is required."
+            control={
+              <ToggleSwitch
                 checked={form.auto_focus_on_challenge}
-                onChange={(e) => updateField("auto_focus_on_challenge", e.target.checked)}
+                onChange={(val) => updateField("auto_focus_on_challenge", val)}
+                label="Auto-Focus on Human Challenge"
               />
-              <span>
-                AUTO_FOCUS_ON_CHALLENGE: Bring Chrome to front only when human verification (QR/CAPTCHA/Phone) is required
-              </span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
+            }
+          />
+
+          <SettingRow
+            label="Keep PC Awake During Run"
+            envKey="KEEP_AWAKE_DURING_RUN"
+            helper="Prevents Windows from sleeping while a run is active while still allowing your display to turn off."
+            control={
+              <ToggleSwitch
                 checked={form.keep_awake_during_run}
-                onChange={(e) => updateField("keep_awake_during_run", e.target.checked)}
+                onChange={(val) => updateField("keep_awake_during_run", val)}
+                label="Keep PC Awake During Run"
               />
-              <span>
-                KEEP_AWAKE_DURING_RUN: Prevent PC sleep during runs while allowing display to turn off
-              </span>
-            </label>
-          </div>
-        </section>
+            }
+          />
+        </SettingGroup>
 
         {/* Browser */}
-        <section id="sec-browser" className="va-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-theme-primary border-b border-theme pb-2 flex items-center gap-2">
-            <Chrome className="w-4 h-4 text-accent" aria-hidden="true" />
-            <span>Browser & Behavior</span>
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                ANTIGRAVITY_PORTAL_URL
-              </label>
+        <SettingGroup
+          id="sec-browser"
+          icon={Chrome}
+          title="Browser & Profile Behavior"
+          description="Configure the target portal URL, Chrome version override, profile caching, and post-login token extraction."
+        >
+          <SettingRow
+            label="Antigravity Portal URL"
+            envKey="ANTIGRAVITY_PORTAL_URL"
+            helper="Target Antigravity URL opened after Google sign-in to verify account access and complete OAuth."
+            control={
               <input
                 type="text"
                 value={form.antigravity_portal_url}
                 onChange={(e) => updateField("antigravity_portal_url", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm"
               />
-            </div>
+            }
+          />
 
-            <div>
-              <label className="flex items-center gap-1.5 text-xs text-theme-secondary mb-1">
-                <span>CHROME_VERSION_MAIN</span>
-                <InfoHint text="Leave blank to auto-detect your installed Chrome major version" />
-              </label>
-              <input
-                type="number"
+          <SettingRow
+            label="Chrome Major Version"
+            envKey="CHROME_VERSION_MAIN"
+            helper="Pin a specific ChromeDriver major version (e.g. 131). Leave blank to auto-detect your installed Chrome."
+            control={
+              <UnitNumberInput
                 min={70}
                 max={300}
-                placeholder="Auto-detect"
+                placeholder="Auto"
+                unit="ver"
                 value={form.chrome_version_main}
                 onChange={(e) => updateField("chrome_version_main", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-          </div>
+            }
+          />
 
-          <div className="flex flex-wrap gap-5 pt-1 text-xs text-theme-secondary">
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              title="Legacy headless flag (higher bot-detection risk)"
-            >
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Legacy Headless Mode"
+            envKey="BROWSER_HEADLESS"
+            badge={
+              <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                Detection Risk
+              </span>
+            }
+            helper="Runs Chrome without a visible window. Higher risk of triggering Google bot detection — prefer Background mode."
+            control={
+              <ToggleSwitch
                 checked={form.browser_headless}
-                onChange={(e) => updateField("browser_headless", e.target.checked)}
+                onChange={(val) => updateField("browser_headless", val)}
+                label="Legacy Headless Mode"
               />
-              <span>BROWSER_HEADLESS</span>
-            </label>
+            }
+          />
 
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              title="Reuse Chrome profile directories under chrome_profiles/"
-            >
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Persistent Chrome Profiles"
+            envKey="PERSISTENT_PROFILES"
+            helper="Saves and reuses per-account Chrome profile folders in chrome_profiles/ so login sessions persist across runs."
+            control={
+              <ToggleSwitch
                 checked={form.persistent_profiles}
-                onChange={(e) => updateField("persistent_profiles", e.target.checked)}
+                onChange={(val) => updateField("persistent_profiles", val)}
+                label="Persistent Chrome Profiles"
               />
-              <span>PERSISTENT_PROFILES</span>
-            </label>
+            }
+          />
 
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              title="Automatically strip non-essential Chrome caches & downloaded components after closing a profile (keeps Google login cookies intact)"
-            >
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Auto-Clean Profile Caches"
+            envKey="AUTO_CLEAN_PROFILE_CACHES"
+            helper="Strips non-essential Chrome caches and downloaded components when closing a profile while keeping Google cookies intact."
+            control={
+              <ToggleSwitch
                 checked={form.auto_clean_profile_caches}
-                onChange={(e) => updateField("auto_clean_profile_caches", e.target.checked)}
+                onChange={(val) => updateField("auto_clean_profile_caches", val)}
+                label="Auto-Clean Profile Caches"
               />
-              <span>AUTO_CLEAN_PROFILE_CACHES</span>
-            </label>
+            }
+          />
 
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              title="Extract OAuth tokens and cookies after verification"
-            >
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Extract OAuth Tokens"
+            envKey="EXTRACT_TOKENS"
+            helper="Automatically extracts Antigravity OAuth tokens and session cookies after verification and saves them locally."
+            control={
+              <ToggleSwitch
                 checked={form.extract_tokens}
-                onChange={(e) => updateField("extract_tokens", e.target.checked)}
+                onChange={(val) => updateField("extract_tokens", val)}
+                label="Extract OAuth Tokens"
               />
-              <span>EXTRACT_TOKENS</span>
-            </label>
-          </div>
-        </section>
+            }
+          />
+        </SettingGroup>
 
         {/* Timeouts */}
-        <section id="sec-timeouts" className="va-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-theme-primary border-b border-theme pb-2 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-accent" aria-hidden="true" />
-            <span>Timeouts & Retries</span>
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                PAGE_TIMEOUT_SECONDS
-              </label>
-              <input
-                type="number"
+        <SettingGroup
+          id="sec-timeouts"
+          icon={Clock}
+          title="Timeouts & Retries"
+          description="Fine-tune how long the automation waits for pages, Chrome startup, and manual verification prompts before timing out."
+        >
+          <SettingRow
+            label="Page Load Timeout"
+            envKey="PAGE_TIMEOUT_SECONDS"
+            helper="Max seconds to wait for a webpage or expected element to load before marking the step timed out."
+            control={
+              <UnitNumberInput
                 min={5}
                 max={300}
+                unit="sec"
                 value={form.page_timeout_seconds}
                 onChange={(e) => updateField("page_timeout_seconds", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                ACTION_DELAY_SECONDS
-              </label>
-              <input
-                type="number"
-                step="0.1"
+            }
+          />
+
+          <SettingRow
+            label="Action Delay"
+            envKey="ACTION_DELAY_SECONDS"
+            helper="Pause between automated clicks and typing steps to mimic human pacing and avoid rapid-action flags."
+            control={
+              <UnitNumberInput
                 min={0}
                 max={30}
+                step="0.1"
+                unit="sec"
                 value={form.action_delay_seconds}
                 onChange={(e) => updateField("action_delay_seconds", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                CHROME_LAUNCH_TIMEOUT
-              </label>
-              <input
-                type="number"
+            }
+          />
+
+          <SettingRow
+            label="Chrome Launch Timeout"
+            envKey="CHROME_LAUNCH_TIMEOUT_SECONDS"
+            helper="Max seconds to wait for a new Chrome instance and driver to finish starting up."
+            control={
+              <UnitNumberInput
                 min={10}
                 max={300}
+                unit="sec"
                 value={form.chrome_launch_timeout_seconds}
                 onChange={(e) => updateField("chrome_launch_timeout_seconds", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                MAX_RETRIES_PER_ACCOUNT
-              </label>
-              <input
-                type="number"
+            }
+          />
+
+          <SettingRow
+            label="Max Retries per Account"
+            envKey="MAX_RETRIES_PER_ACCOUNT"
+            helper="Maximum attempts per account when a transient browser or network error occurs."
+            control={
+              <UnitNumberInput
                 min={1}
                 max={10}
+                unit="tries"
                 value={form.max_retries_per_account}
                 onChange={(e) => updateField("max_retries_per_account", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                CHALLENGE_TIMEOUT_SECONDS
-              </label>
-              <input
-                type="number"
+            }
+          />
+
+          <SettingRow
+            label="Challenge Timeout"
+            envKey="CHALLENGE_TIMEOUT_SECONDS"
+            helper="Time allotted to manually solve a CAPTCHA, 2FA, or QR security prompt before skipping the account."
+            control={
+              <UnitNumberInput
                 min={15}
                 max={1800}
+                unit="sec"
                 value={form.challenge_timeout_seconds}
                 onChange={(e) => updateField("challenge_timeout_seconds", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">
-                PHONE_VALIDATION_TIMEOUT_SECONDS
-              </label>
-              <input
-                type="number"
+            }
+          />
+
+          <SettingRow
+            label="Phone Validation Timeout"
+            envKey="PHONE_VALIDATION_TIMEOUT_SECONDS"
+            helper="Time allotted to complete SMS or phone number verification challenges before timing out."
+            control={
+              <UnitNumberInput
                 min={15}
                 max={1800}
+                unit="sec"
                 value={form.phone_validation_timeout_seconds}
                 onChange={(e) =>
                   updateField("phone_validation_timeout_seconds", e.target.value)
                 }
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono tabular-nums"
               />
-            </div>
-          </div>
-        </section>
+            }
+          />
+        </SettingGroup>
 
         {/* 9router */}
-        <section id="sec-9router" className="va-card p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-theme pb-2">
-            <h2 className="text-sm font-semibold text-theme-primary flex items-center gap-2">
-              <Database className="w-4 h-4 text-accent" aria-hidden="true" />
-              <span>9router Integration</span>
-            </h2>
+        <SettingGroup
+          id="sec-9router"
+          icon={Database}
+          title="9router Integration"
+          description="Connect to a local 9router SQLite database to automatically register and sync verified Antigravity tokens."
+          badge={
             <span
               className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
                 settings.ninerouter_db_available
@@ -515,32 +655,44 @@ export function SettingsPage() {
               )}
               <span>{settings.ninerouter_db_available ? "DB Validated" : "DB Not Found"}</span>
             </span>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs text-theme-secondary mb-1">NINEROUTER_DB_PATH</label>
+          }
+        >
+          <SettingRow
+            label="9router SQLite DB Path"
+            envKey="NINEROUTER_DB_PATH"
+            helper="Full file path to 9router's SQLite database (e.g. db.sqlite) where Antigravity connections are stored."
+            control={
               <input
                 type="text"
                 value={form.nine_router_db_path}
                 onChange={(e) => updateField("nine_router_db_path", e.target.value)}
-                className="va-input w-full rounded-lg px-3 py-2 text-sm font-mono"
+                className="va-input w-full sm:w-64 rounded-lg px-3 py-1.5 text-sm font-mono"
               />
-            </div>
+            }
+          />
 
-            <label className="flex items-center gap-2 text-xs text-theme-secondary cursor-pointer">
-              <input
-                type="checkbox"
+          <SettingRow
+            label="Auto-Register in 9router"
+            envKey="AUTO_REGISTER_9ROUTER"
+            helper="Automatically inserts or updates each newly extracted token into the 9router SQLite database after verification."
+            control={
+              <ToggleSwitch
                 checked={form.auto_register_9router}
-                onChange={(e) => updateField("auto_register_9router", e.target.checked)}
+                onChange={(val) => updateField("auto_register_9router", val)}
+                label="Auto-Register in 9router"
               />
-              <span>AUTO_REGISTER_9ROUTER</span>
-            </label>
-          </div>
-        </section>
+            }
+          />
+        </SettingGroup>
 
-        {/* Translucent Sticky Save Bar */}
-        <div className="sticky bottom-3 z-20 va-glass border border-indigo-500/30 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-xl">
+        {/* Save Bar: sticky only when there are unsaved changes */}
+        <div
+          className={
+            dirty
+              ? "sticky bottom-3 z-20 va-glass border border-indigo-500/40 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xl transition-colors duration-150"
+              : "va-card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          }
+        >
           <span className="text-xs flex items-center gap-2">
             {dirty ? (
               <>
@@ -555,17 +707,32 @@ export function SettingsPage() {
             )}
           </span>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            loading={saving}
-            loadingText="Saving..."
-            className="px-5 font-semibold"
-          >
-            <Save className="w-4 h-4" aria-hidden="true" />
-            <span>Save & Reload Settings</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            {dirty && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={saving}
+                onClick={handleReset}
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Discard</span>
+              </Button>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={saving}
+              loadingText="Saving..."
+              className="px-5 font-semibold"
+            >
+              <Save className="w-4 h-4" aria-hidden="true" />
+              <span>Save & Reload Settings</span>
+            </Button>
+          </div>
         </div>
       </form>
     </div>

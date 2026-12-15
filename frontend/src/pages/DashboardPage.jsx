@@ -631,27 +631,27 @@ export function DashboardPage() {
 
           {/* Results Table */}
           {run.results && run.results.length > 0 && (
-            <div className="overflow-x-auto pt-2">
+            <div className="mt-2 max-h-[360px] overflow-auto scroll-contain rounded-lg border border-theme">
               <table className="w-full text-xs text-left">
-                <thead className="text-theme-muted border-b border-theme">
+                <thead className="va-thead-sticky text-theme-muted">
                   <tr>
-                    <th className="py-2 pr-3">Account</th>
-                    <th className="py-2 pr-3">Status</th>
-                    <th className="py-2 pr-3">Duration</th>
-                    <th className="py-2">Details</th>
+                    <th className="px-3 py-2">Account</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Duration</th>
+                    <th className="px-3 py-2">Details</th>
                   </tr>
                 </thead>
                 <tbody className="divide-theme">
                   {run.results.map((r, i) => (
                     <tr key={`${r.email}-${i}`} className="va-tr">
-                      <td className="py-2 pr-3 font-mono text-theme-primary">{r.email}</td>
-                      <td className="py-2 pr-3">
+                      <td className="px-3 py-2 font-mono text-theme-primary">{r.email}</td>
+                      <td className="px-3 py-2">
                         <StatusBadge status={r.status} />
                       </td>
-                      <td className="py-2 pr-3 font-mono tabular-nums text-theme-secondary">
+                      <td className="px-3 py-2 font-mono tabular-nums text-theme-secondary">
                         {r.duration_seconds}s
                       </td>
-                      <td className="py-2 text-theme-secondary">{r.details}</td>
+                      <td className="px-3 py-2 text-theme-secondary">{r.details}</td>
                     </tr>
                   ))}
                 </tbody>
