@@ -85,6 +85,31 @@ def clean_profile_caches(profile_path: Path) -> dict:
 
     return {"freed_bytes": freed_bytes, "removed_paths": removed_paths}
 
+
+def _sync_profile_password_prompt_pref(profile_path: Optional[Path], disable_prompt: bool) -> None:
+    """Sync Chrome password-manager prefs into an existing profile's Default/Preferences."""
+    if not profile_path:
+        return
+    prefs_file = Path(profile_path) / "Default" / "Preferences"
+    if not prefs_file.is_file():
+        return
+    try:
+        data = json.loads(prefs_file.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return
+        enabled = not disable_prompt
+        data["credentials_enable_service"] = enabled
+        data["credentials_enable_autosignin"] = enabled
+        profile_section = data.setdefault("profile", {})
+        if isinstance(profile_section, dict):
+            profile_section["password_manager_enabled"] = enabled
+            profile_section["password_manager_leak_detection"] = enabled
+        tmp_file = prefs_file.with_suffix(".tmp")
+        tmp_file.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+        tmp_file.replace(prefs_file)
+    except Exception as e:
+        logger.debug(f"Skipped syncing password prompt preference for {profile_path}: {e}")
+
 _UC_LAUNCH_LOCK = threading.Lock()
 _LAST_UC_LAUNCH_AT = 0.0
 
@@ -509,8 +534,21 @@ class BrowserManager:
         options.add_argument("--disable-fre")
         options.add_argument("--disable-sync")
 
-        options.add_argument("--disable-features=Translate,DiceWebSigninIntercept,CalculateNativeWinOcclusion")
+        disable_pw_prompt = getattr(self.settings, "disable_save_password_prompt", True)
+        disabled_features = "Translate,DiceWebSigninIntercept,CalculateNativeWinOcclusion"
+        if disable_pw_prompt:
+            disabled_features += ",PasswordManagerOnboarding"
+        options.add_argument(f"--disable-features={disabled_features}")
         options.add_argument("--disable-signin-promo")
+        options.add_experimental_option(
+            "prefs",
+            {
+                "credentials_enable_service": not disable_pw_prompt,
+                "credentials_enable_autosignin": not disable_pw_prompt,
+                "profile.password_manager_enabled": not disable_pw_prompt,
+                "profile.password_manager_leak_detection": not disable_pw_prompt,
+            },
+        )
 
         profile_path = None
         if account_email:
@@ -518,6 +556,7 @@ class BrowserManager:
             self.current_profile_path = profile_path
             if profile_path:
                 self._release_profile_lock(profile_path)
+                _sync_profile_password_prompt_pref(profile_path, disable_pw_prompt)
 
         logger.info(
             f"Launching Chrome (v{chrome_ver}, mode={self.window_mode}, slot=W{self.worker_slot + 1}) "
@@ -592,10 +631,11 @@ class BrowserManager:
         if self.headless or not self.driver:
             return False
         try:
-            x = 80 + (self.worker_slot % 4) * 40
-            y = 60 + (self.worker_slot % 4) * 30
-            self.driver.set_window_size(1280, 900)
-            self.driver.set_window_position(x, y)
+            if self.window_mode == "background":
+                x = 80 + (self.worker_slot % 4) * 40
+                y = 60 + (self.worker_slot % 4) * 30
+                self.driver.set_window_size(1280, 900)
+                self.driver.set_window_position(x, y)
             try:
                 self.driver.switch_to.window(self.driver.current_window_handle)
             except Exception:

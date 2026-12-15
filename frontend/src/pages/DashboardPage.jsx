@@ -59,6 +59,7 @@ export function DashboardPage() {
     setRunStatus,
     runOptions,
     setRunOptions,
+    updateRunOptions,
     setPage,
     setConsoleOpen,
     refreshHealth,
@@ -391,7 +392,7 @@ export function DashboardPage() {
                 value={runOptions.concurrency || 1}
                 onChange={(e) => {
                   const val = Math.max(1, Math.min(10, Number(e.target.value) || 1));
-                  setRunOptions((prev) => ({ ...prev, concurrency: val }));
+                  updateRunOptions({ concurrency: val });
                 }}
                 className="va-input w-14 rounded-md px-2 py-1 text-xs font-mono tabular-nums"
               />
@@ -405,11 +406,10 @@ export function DashboardPage() {
                 value={runOptions.window_mode}
                 onChange={(e) => {
                   const mode = e.target.value;
-                  setRunOptions((prev) => ({
-                    ...prev,
+                  updateRunOptions({
                     window_mode: mode,
                     headless: mode === "headless",
-                  }));
+                  });
                 }}
                 className="va-input rounded-md px-2 py-1 text-xs"
               >
@@ -427,7 +427,7 @@ export function DashboardPage() {
                   disabled={isRunning}
                   checked={Boolean(runOptions.extract_tokens)}
                   onChange={(e) =>
-                    setRunOptions((prev) => ({ ...prev, extract_tokens: e.target.checked }))
+                    updateRunOptions({ extract_tokens: e.target.checked })
                   }
                 />
                 <span>Extract Tokens</span>
@@ -441,7 +441,7 @@ export function DashboardPage() {
                   disabled={isRunning}
                   checked={Boolean(runOptions.auto_sync_9router)}
                   onChange={(e) =>
-                    setRunOptions((prev) => ({ ...prev, auto_sync_9router: e.target.checked }))
+                    updateRunOptions({ auto_sync_9router: e.target.checked })
                   }
                 />
                 <span>9router Sync</span>

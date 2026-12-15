@@ -15,11 +15,17 @@ else:
 
 
 _VALID_WINDOW_MODES = {"background", "tiled", "normal", "headless"}
+_VALID_VERIFICATION_METHODS = {"qr", "selfie", "manual"}
 
 
 def _parse_window_mode(raw: str) -> str:
     val = (raw or "background").strip().lower()
     return val if val in _VALID_WINDOW_MODES else "background"
+
+
+def _parse_verification_method(raw: str) -> str:
+    val = (raw or "qr").strip().lower()
+    return val if val in _VALID_VERIFICATION_METHODS else "qr"
 
 
 def _clamp_workers(raw: str) -> int:
@@ -62,6 +68,12 @@ class Settings:
     action_delay_seconds: float = float(os.getenv("ACTION_DELAY_SECONDS", "0.8"))
     persistent_profiles: bool = os.getenv("PERSISTENT_PROFILES", "true").lower() == "true"
     auto_clean_profile_caches: bool = os.getenv("AUTO_CLEAN_PROFILE_CACHES", "true").lower() == "true"
+    disable_save_password_prompt: bool = (
+        os.getenv("DISABLE_SAVE_PASSWORD_PROMPT", "true").lower() == "true"
+    )
+    verification_method: str = _parse_verification_method(
+        os.getenv("VERIFICATION_METHOD", "qr")
+    )
 
     extract_tokens: bool = os.getenv("EXTRACT_TOKENS", "true").lower() == "true"
     tokens_output_json: str = os.getenv("TOKENS_OUTPUT_JSON", "data/verified_tokens.json")
@@ -127,6 +139,12 @@ def reload_settings() -> Settings:
         action_delay_seconds=float(os.getenv("ACTION_DELAY_SECONDS", "0.8")),
         persistent_profiles=os.getenv("PERSISTENT_PROFILES", "true").lower() == "true",
         auto_clean_profile_caches=os.getenv("AUTO_CLEAN_PROFILE_CACHES", "true").lower() == "true",
+        disable_save_password_prompt=(
+            os.getenv("DISABLE_SAVE_PASSWORD_PROMPT", "true").lower() == "true"
+        ),
+        verification_method=_parse_verification_method(
+            os.getenv("VERIFICATION_METHOD", "qr")
+        ),
         extract_tokens=os.getenv("EXTRACT_TOKENS", "true").lower() == "true",
         tokens_output_json=os.getenv("TOKENS_OUTPUT_JSON", "data/verified_tokens.json"),
         tokens_output_txt=os.getenv("TOKENS_OUTPUT_TXT", "data/verified_tokens.txt"),

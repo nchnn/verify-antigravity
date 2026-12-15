@@ -149,6 +149,9 @@ def handle_phone_validation_challenge(
     last_api_poll = 0
     landing_page_reached = False
     sent_qr_payload = False
+    selection_click_attempts = 0
+    last_selection_click_at = 0.0
+    logged_selection_fallback = False
 
     try:
         while time.time() - start_time < wait_seconds:
@@ -180,7 +183,22 @@ def handle_phone_validation_challenge(
                         {},
                     )
 
-                pv_handler.click_consent_or_next()
+                if pv_handler.is_verification_selection_page():
+                    if selection_click_attempts < 2 and (time.time() - last_selection_click_at) >= 4.0:
+                        sel_res = pv_handler.select_verification_method(
+                            getattr(settings, "verification_method", "qr")
+                        )
+                        if sel_res == "clicked":
+                            selection_click_attempts += 1
+                            last_selection_click_at = time.time()
+                            continue
+                        if sel_res in ("manual", "not_found") and not logged_selection_fallback:
+                            logger.info(
+                                f"Waiting for manual verification method selection for {account.email} ({sel_res})."
+                            )
+                            logged_selection_fallback = True
+                else:
+                    pv_handler.click_consent_or_next()
 
                 qr_details = pv_handler.extract_qr_challenge()
                 if qr_details:

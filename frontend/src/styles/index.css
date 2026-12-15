@@ -276,6 +276,11 @@ button,
   .va-switch[aria-checked="true"]:hover {
     background-color: var(--accent-hover);
   }
+
+  .va-segmented-tab[aria-selected="false"]:hover {
+    color: var(--text-primary);
+    background-color: rgba(255, 255, 255, 0.03);
+  }
 }
 
 /* Sticky Table Header (preserves 1px hairline border with border-collapse) */
@@ -323,6 +328,11 @@ button,
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
 
+.va-input-group input:focus,
+.va-input-group input:focus-visible {
+  outline: none;
+}
+
 /* Tactile Toggle Switch */
 .va-switch {
   position: relative;
@@ -361,6 +371,53 @@ button,
 
 .va-switch[aria-checked="true"] .va-switch-thumb {
   transform: translateX(16px);
+}
+
+/* Segmented Tabs */
+.va-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.va-segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.va-segmented-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.va-segmented-tab:active {
+  transform: scale(0.97);
+}
+
+.va-segmented-tab[aria-selected="true"] {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  box-shadow: var(--highlight-top), 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 /* Buttons */
@@ -725,10 +782,12 @@ html.light .text-rose-500 {
   .va-btn-icon:active:not(:disabled),
   .va-card-interactive:active,
   .va-nav-item:active,
-  .va-switch:active:not(:disabled) {
+  .va-switch:active:not(:disabled),
+  .va-segmented-tab:active {
     transform: none;
   }
-  .va-switch-thumb {
+  .va-switch-thumb,
+  .va-segmented-tab {
     transition: none;
   }
   .va-sidebar {

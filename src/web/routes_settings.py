@@ -41,6 +41,8 @@ def read_settings():
             "worker_stagger_seconds": cfg.worker_stagger_seconds,
             "persistent_profiles": cfg.persistent_profiles,
             "auto_clean_profile_caches": cfg.auto_clean_profile_caches,
+            "disable_save_password_prompt": cfg.disable_save_password_prompt,
+            "verification_method": cfg.verification_method,
             "extract_tokens": cfg.extract_tokens,
             "chrome_version_main": cfg.chrome_version_main,
             "page_timeout_seconds": cfg.page_timeout_seconds,
@@ -83,6 +85,12 @@ def write_settings(body: SettingsUpdateRequest):
         updates["PERSISTENT_PROFILES"] = "true" if body.persistent_profiles else "false"
     if body.auto_clean_profile_caches is not None:
         updates["AUTO_CLEAN_PROFILE_CACHES"] = "true" if body.auto_clean_profile_caches else "false"
+    if body.disable_save_password_prompt is not None:
+        updates["DISABLE_SAVE_PASSWORD_PROMPT"] = (
+            "true" if body.disable_save_password_prompt else "false"
+        )
+    if body.verification_method is not None:
+        updates["VERIFICATION_METHOD"] = body.verification_method
     if body.extract_tokens is not None:
         updates["EXTRACT_TOKENS"] = "true" if body.extract_tokens else "false"
     if body.clear_chrome_version_main:

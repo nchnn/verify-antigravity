@@ -100,6 +100,8 @@ class SettingsUpdateRequest(BaseModel):
     worker_stagger_seconds: Optional[float] = Field(default=None, ge=0.0, le=30.0)
     persistent_profiles: Optional[bool] = None
     auto_clean_profile_caches: Optional[bool] = None
+    disable_save_password_prompt: Optional[bool] = None
+    verification_method: Optional[str] = None
     extract_tokens: Optional[bool] = None
     chrome_version_main: Optional[int] = Field(default=None, ge=70, le=300)
     clear_chrome_version_main: bool = False
@@ -120,4 +122,14 @@ class SettingsUpdateRequest(BaseModel):
         cleaned = v.strip().lower()
         if cleaned not in {"background", "tiled", "normal", "headless"}:
             raise ValueError("Invalid browser_window_mode")
+        return cleaned
+
+    @field_validator("verification_method")
+    @classmethod
+    def valid_verification_method(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip().lower()
+        if cleaned not in {"qr", "selfie", "manual"}:
+            raise ValueError("Invalid verification_method")
         return cleaned

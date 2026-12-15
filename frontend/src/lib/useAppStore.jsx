@@ -243,6 +243,42 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const updateRunOptions = useCallback(
+    async (patch) => {
+      if (!patch || typeof patch !== "object") return;
+      setRunOptions((prev) => ({ ...prev, ...patch }));
+
+      const settingsPatch = {};
+      if ("extract_tokens" in patch) {
+        settingsPatch.extract_tokens = Boolean(patch.extract_tokens);
+      }
+      if ("auto_sync_9router" in patch) {
+        settingsPatch.auto_register_9router = Boolean(patch.auto_sync_9router);
+      }
+      if ("concurrency" in patch) {
+        settingsPatch.max_concurrent_workers = Number(patch.concurrency);
+      }
+      if ("window_mode" in patch) {
+        settingsPatch.browser_window_mode = patch.window_mode;
+        settingsPatch.browser_headless = patch.window_mode === "headless";
+      }
+
+      if (Object.keys(settingsPatch).length === 0) return;
+
+      setSettings((prev) => (prev ? { ...prev, ...settingsPatch } : prev));
+      try {
+        const res = await api.updateSettings(settingsPatch);
+        if (res?.settings) {
+          setSettings(res.settings);
+        }
+      } catch (err) {
+        toast.error(`Failed to save option: ${err.message}`);
+        await refreshSettings();
+      }
+    },
+    [refreshSettings]
+  );
+
   const loadPageData = useCallback(
     async (targetPage) => {
       if (targetPage === "dashboard") {
@@ -466,6 +502,7 @@ export function AppProvider({ children }) {
       setRunStatus,
       runOptions,
       setRunOptions,
+      updateRunOptions,
       tokens,
       ninerouterAvailable,
       tokenChecks,
@@ -516,6 +553,7 @@ export function AppProvider({ children }) {
       selectedAccounts,
       runStatus,
       runOptions,
+      updateRunOptions,
       tokens,
       ninerouterAvailable,
       tokenChecks,

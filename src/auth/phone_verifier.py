@@ -112,6 +112,90 @@ class PhoneValidationHandler:
             logger.debug(f"Error inspecting QR challenge: {e}")
             return None
 
+    def is_verification_selection_page(self) -> bool:
+        if not self.driver:
+            return False
+        try:
+            url = (self.driver.current_url or "").lower()
+            if "uplevelingstep/selection" in url:
+                return True
+            src = (self.driver.page_source or "").lower()
+            return "choose a way to verify" in src
+        except Exception:
+            return False
+
+    def select_verification_method(self, preferred_method: Optional[str] = None) -> str:
+        """Select the configured verification method on Google's selection screen.
+
+        Returns one of: 'not_selection', 'manual', 'clicked', or 'not_found'.
+        """
+        if not self.is_verification_selection_page():
+            return "not_selection"
+
+        method = (
+            preferred_method
+            or getattr(self.settings, "verification_method", "qr")
+            or "qr"
+        ).strip().lower()
+        if method == "manual":
+            return "manual"
+
+        if method == "qr":
+            phrases = ("scan qr code", "qr code")
+            excluded = ("selfie",)
+        elif method == "selfie":
+            phrases = ("take a selfie with your phone", "take a selfie", "selfie")
+            excluded = ()
+        else:
+            return "manual"
+
+        def _collect_matches(elements):
+            found = []
+            for elem in elements:
+                try:
+                    if not elem.is_displayed():
+                        continue
+                    txt = " ".join((elem.text or "").lower().split())
+                    if not txt:
+                        continue
+                    if excluded and any(ex in txt for ex in excluded):
+                        continue
+                    if any(p in txt for p in phrases):
+                        found.append((len(txt), elem))
+                except Exception:
+                    continue
+            return found
+
+        try:
+            candidates = self.driver.find_elements(
+                By.CSS_SELECTOR,
+                "button, [role='button'], [role='link'], [role='listitem'], a, li, [data-challengetype], [tabindex='0'], [jsaction*='click']",
+            )
+            matches = _collect_matches(candidates)
+
+            if not matches:
+                xpath_parts = [
+                    f"contains(translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'), '{p}')"
+                    for p in phrases
+                ]
+                xpath = f"//*[({' or '.join(xpath_parts)})]"
+                matches = _collect_matches(self.driver.find_elements(By.XPATH, xpath))
+
+            if matches:
+                # Pick the smallest matching element so we click the specific option card/button.
+                matches.sort(key=lambda item: item[0])
+                target = matches[0][1]
+                logger.info(
+                    f"Auto-selected verification method '{method}' on Google verification selection screen"
+                )
+                safe_click(self.driver, target)
+                time.sleep(1.5)
+                return "clicked"
+        except Exception as e:
+            logger.debug(f"Verification method selection error: {e}")
+
+        return "not_found"
+
     def click_consent_or_next(self) -> bool:
         if not self.driver:
             return False
@@ -203,6 +287,9 @@ class PhoneValidationHandler:
 
         start_time = time.time()
         last_logged = 0
+        selection_click_attempts = 0
+        last_selection_click_at = 0.0
+        logged_selection_fallback = False
 
         while time.time() - start_time < wait_seconds:
             try:
@@ -218,6 +305,21 @@ class PhoneValidationHandler:
                         f"[FAIL] Verification error page detected ({current_url}) for {account.email}. Exiting immediately."
                     )
                     return False
+
+                if self.is_verification_selection_page():
+                    if selection_click_attempts < 2 and (time.time() - last_selection_click_at) >= 4.0:
+                        sel_res = self.select_verification_method()
+                        if sel_res == "clicked":
+                            selection_click_attempts += 1
+                            last_selection_click_at = time.time()
+                            continue
+                        if sel_res in ("manual", "not_found") and not logged_selection_fallback:
+                            logger.info(
+                                f"Waiting for manual verification method selection for {account.email} ({sel_res})."
+                            )
+                            logged_selection_fallback = True
+                    time.sleep(2)
+                    continue
 
                 if "uplevelingstep" in current_url or "signin" in current_url or "consent" in current_url:
                     clicked = self.click_consent_or_next()

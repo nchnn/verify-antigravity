@@ -112,7 +112,7 @@ def is_qr_challenge_present(driver) -> bool:
         url = current_url(driver)
         src = page_source(driver)
 
-        if "challenge/iap/qrcode" in url:
+        if "challenge/iap/qrcode" in url or "uplevelingstep/selection" in url:
             return True
 
         qr_phrases = [
@@ -431,6 +431,10 @@ def wait_for_qr_challenge_resolution(
 
     start_time = time.time()
     last_logged = 0
+    pv_handler = PhoneValidationHandler(driver)
+    selection_click_attempts = 0
+    last_selection_click_at = 0.0
+    logged_selection_fallback = False
 
     try:
         while time.time() - start_time < wait_seconds:
@@ -448,7 +452,27 @@ def wait_for_qr_challenge_resolution(
                 )
                 return False
 
-            if "challenge/iap/qrcode" not in cur_url and "scan the qr code" not in cur_src:
+            if pv_handler.is_verification_selection_page():
+                if selection_click_attempts < 2 and (time.time() - last_selection_click_at) >= 4.0:
+                    sel_res = pv_handler.select_verification_method(
+                        getattr(settings, "verification_method", "qr")
+                    )
+                    if sel_res == "clicked":
+                        selection_click_attempts += 1
+                        last_selection_click_at = time.time()
+                        continue
+                    if sel_res in ("manual", "not_found") and not logged_selection_fallback:
+                        logger.info(
+                            f"Waiting for manual verification method selection for {account_email} ({sel_res})."
+                        )
+                        logged_selection_fallback = True
+            elif (
+                "challenge/iap/qrcode" not in cur_url
+                and "scan the qr code" not in cur_src
+                and "verify your info to continue" not in cur_src
+                and "take a selfie" not in cur_src
+                and "uplevelingstep/selection" not in cur_url
+            ):
                 logger.info(f"[OK] QR challenge resolved: page moved away from QR screen for {account_email}.")
                 return True
 
@@ -456,10 +480,11 @@ def wait_for_qr_challenge_resolution(
                 "myaccount.google.com",
                 "accounts.google.com/checkcookie",
                 "gds.google.com",
-                "uplevelingstep",
                 "auth_success",
             ]
-            if any(marker in cur_url for marker in auth_markers):
+            if any(marker in cur_url for marker in auth_markers) or (
+                "uplevelingstep" in cur_url and "uplevelingstep/selection" not in cur_url
+            ):
                 logger.info(f"[OK] QR challenge resolved: authenticated page detected for {account_email}.")
                 return True
 
