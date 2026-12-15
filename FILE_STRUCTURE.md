@@ -1,12 +1,12 @@
 <!--
 File: FILE_STRUCTURE.md
 Created: 2026-09-12 11:59 PM
-Last Modified: 2026-12-13 11:59 PM
+Last Modified: 2026-12-15 11:08 PM
 -->
 
 # Project Structure
 
-Last Updated: 2026-12-13 11:59 PM
+Last Updated: 2026-12-15 11:08 PM
 
 ```
 verifyAntigravity/
@@ -18,6 +18,7 @@ verifyAntigravity/
 ├── .env.example
 ├── .gitignore
 ├── .importlinter
+├── .python-version
 ├── AUDIT_SUMMARY.md
 ├── FILE_STRUCTURE.md
 ├── README.md
@@ -89,7 +90,7 @@ verifyAntigravity/
 │   ├── __init__.py
 │   └── account_loader.py
 ├── main.py
-├── requirements.txt
+├── pyproject.toml
 ├── storage/
 │   ├── __init__.py
 │   └── database.py
@@ -97,6 +98,7 @@ verifyAntigravity/
 │   ├── __init__.py
 │   ├── test_verification_suite.py
 │   └── test_web_api.py
+├── uv.lock
 └── web/
     ├── __init__.py
     ├── routes_accounts.py
@@ -119,6 +121,13 @@ verifyAntigravity/
 ---
 
 # History Log
+
+## 2026-12-15
+
+🕑 11:08 PM | 📄🗑️ Deleted File | requirements.txt
+🕑 11:08 PM | 📄✨ Created File | uv.lock
+🕑 11:08 PM | 📄✨ Created File | pyproject.toml
+🕑 11:08 PM | 📄✨ Created File | .python-version
 
 ## 2026-12-13
 

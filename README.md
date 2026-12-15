@@ -1,7 +1,7 @@
 <!--
 File: README.md
 Created: 2026-09-13 12:01 AM
-Last Modified: 2026-12-08 07:45 PM
+Last Modified: 2026-12-15 11:15 PM
 -->
 
 # Antigravity Account Verification Suite - How to Use
@@ -17,8 +17,15 @@ The tool automates logging into Google accounts using `undetected-chromedriver`,
 ### Project Structure
 - `accounts.txt`: The list of accounts to verify.
 - `.env`: Holds your global fallback password and runtime settings.
+- `pyproject.toml` & `uv.lock`: `uv` project configuration and dependency lockfile.
 - `main.py`: The CLI runner.
 - `audit_report.csv` & `audit_report.json`: Automatically generated result logs.
+
+### Setup
+Install dependencies and create the virtual environment with `uv`:
+```powershell
+uv sync
+```
 
 ---
 
@@ -75,25 +82,25 @@ Run these commands in PowerShell or your terminal from the project folder:
 ### A. Preview Accounts (Dry Run)
 Check your account list and verify passwords resolve without opening the browser:
 ```powershell
-python main.py --list
+uv run main.py --list
 ```
 
 ### B. Verify a Single Account
 Test one specific account (useful for testing accounts showing "Access forbidden"):
 ```powershell
-python main.py -a forbuygoods4@gmail.com
+uv run main.py -a forbuygoods4@gmail.com
 ```
 
 ### C. Verify All Accounts in Batch
 Iterates through all accounts in `accounts.txt`:
 ```powershell
-python main.py
+uv run main.py
 ```
 
 ### D. Run in Headless Mode (Hidden Window)
 Run without opening the visible Chrome browser:
 ```powershell
-python main.py --headless
+uv run main.py --headless
 ```
 
 > **Tip**: Running with a visible browser (default, without `--headless`) is recommended on the first run. If Google triggers a 2-Step Verification prompt, QR code scan, or one-time phone verification link (`VALIDATION_REQUIRED`), the browser automatically presents the challenge and waits for on-screen completion.
@@ -149,7 +156,7 @@ When an account is successfully verified, the tool automatically extracts:
 ### CLI Flag:
 If you ever want to run verification without extracting tokens, pass `--no-extract-tokens`:
 ```powershell
-python main.py --no-extract-tokens
+uv run main.py --no-extract-tokens
 ```
 
 ---
@@ -158,7 +165,7 @@ python main.py --no-extract-tokens
 
 Launch the browser-based control panel (bound strictly to `127.0.0.1`):
 ```powershell
-python main.py --web
+uv run main.py --web
 ```
 
 Optional flags:
