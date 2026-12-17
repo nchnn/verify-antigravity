@@ -37,6 +37,7 @@ function buildFormState(settings) {
     browser_window_mode: settings.browser_window_mode || "background",
     mini_window_corner: settings.mini_window_corner || "top_left",
     mini_window_size: settings.mini_window_size || "medium",
+    mini_window_gap: settings.mini_window_gap ?? 8,
     worker_stagger_seconds: settings.worker_stagger_seconds ?? 1.5,
     auto_focus_on_challenge: settings.auto_focus_on_challenge !== false,
     keep_awake_during_run: settings.keep_awake_during_run !== false,
@@ -566,6 +567,24 @@ export function SettingsPage() {
                 <option value="medium">Medium (440×540)</option>
                 <option value="large">Large (520×620)</option>
               </select>
+            ),
+          },
+          {
+            key: "mini_window_gap",
+            label: "Mini Dock Gap",
+            envKey: "MINI_WINDOW_GAP",
+            helper:
+              "Pixel spacing between side-by-side Mini Dock windows (0 = flush edge-to-edge, 8 = default).",
+            keywords: "mini dock gap spacing margin flush px",
+            control: (
+              <UnitNumberInput
+                {...makeNumberProps("mini_window_gap", {
+                  min: 0,
+                  max: 48,
+                  integer: true,
+                  unit: "px",
+                })}
+              />
             ),
           },
           {

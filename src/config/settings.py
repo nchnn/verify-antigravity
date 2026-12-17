@@ -40,6 +40,14 @@ def _parse_mini_size(raw: str) -> str:
     return val if val in _VALID_MINI_SIZES else "medium"
 
 
+def _clamp_mini_gap(raw: str) -> int:
+    try:
+        val = int(raw)
+    except Exception:
+        val = 8
+    return max(0, min(48, val))
+
+
 def _clamp_workers(raw: str) -> int:
     try:
         val = int(raw)
@@ -74,6 +82,7 @@ class Settings:
     browser_window_mode: str = _parse_window_mode(os.getenv("BROWSER_WINDOW_MODE", "background"))
     mini_window_corner: str = _parse_mini_corner(os.getenv("MINI_WINDOW_CORNER", "top_left"))
     mini_window_size: str = _parse_mini_size(os.getenv("MINI_WINDOW_SIZE", "medium"))
+    mini_window_gap: int = _clamp_mini_gap(os.getenv("MINI_WINDOW_GAP", "8"))
     max_concurrent_workers: int = _clamp_workers(os.getenv("MAX_CONCURRENT_WORKERS", "1"))
     keep_awake_during_run: bool = os.getenv("KEEP_AWAKE_DURING_RUN", "true").lower() == "true"
     auto_focus_on_challenge: bool = os.getenv("AUTO_FOCUS_ON_CHALLENGE", "true").lower() == "true"
@@ -150,6 +159,7 @@ def reload_settings() -> Settings:
         browser_window_mode=_parse_window_mode(os.getenv("BROWSER_WINDOW_MODE", "background")),
         mini_window_corner=_parse_mini_corner(os.getenv("MINI_WINDOW_CORNER", "top_left")),
         mini_window_size=_parse_mini_size(os.getenv("MINI_WINDOW_SIZE", "medium")),
+        mini_window_gap=_clamp_mini_gap(os.getenv("MINI_WINDOW_GAP", "8")),
         max_concurrent_workers=_clamp_workers(os.getenv("MAX_CONCURRENT_WORKERS", "1")),
         keep_awake_during_run=os.getenv("KEEP_AWAKE_DURING_RUN", "true").lower() == "true",
         auto_focus_on_challenge=os.getenv("AUTO_FOCUS_ON_CHALLENGE", "true").lower() == "true",

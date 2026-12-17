@@ -152,6 +152,8 @@ def handle_phone_validation_challenge(
     selection_click_attempts = 0
     last_selection_click_at = 0.0
     logged_selection_fallback = False
+    scrolled_qr_url = None
+    qr_scroll_attempts = 0
 
     try:
         while time.time() - start_time < wait_seconds:
@@ -199,6 +201,12 @@ def handle_phone_validation_challenge(
                             logged_selection_fallback = True
                 else:
                     pv_handler.click_consent_or_next()
+
+                if pv_handler.is_qr_code_page() and scrolled_qr_url != curr_url and qr_scroll_attempts < 4:
+                    qr_scroll_attempts += 1
+                    if pv_handler.scroll_qr_into_view():
+                        scrolled_qr_url = curr_url
+                        qr_scroll_attempts = 0
 
                 qr_details = pv_handler.extract_qr_challenge()
                 if qr_details:

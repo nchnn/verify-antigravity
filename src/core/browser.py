@@ -217,6 +217,7 @@ def get_mini_dock_rect(
     corner: str = "top_left",
     size_preset: str = "medium",
     work_area: Optional[Tuple[int, int, int, int]] = None,
+    gap: int = 8,
 ) -> Tuple[int, int, int, int, float]:
     """Compute (x, y, width, height, scale) for a Mini Dock Chrome window.
 
@@ -224,8 +225,8 @@ def get_mini_dock_rect(
     and cascade-stack on that same line once the monitor width is filled.
     """
     work_x, work_y, work_w, work_h = work_area if work_area is not None else _get_work_area()
-    margin = 8
-    gap = 8
+    gap = max(0, min(48, int(gap)))
+    margin = min(gap, 16)
     cascade_step = 24
 
     base_w, base_h, scale = MINI_SIZE_PRESETS.get(
@@ -257,6 +258,17 @@ def get_mini_dock_rect(
     x = max(work_x, min(x, work_x + work_w - w))
     y = max(work_y, min(y, work_y + work_h - h))
     return int(x), int(y), int(w), int(h), float(scale)
+
+
+def _mini_dock_dip_rect(x: int, y: int, width: int, height: int, scale: float) -> Tuple[int, int, int, int]:
+    """Convert desktop pixel coordinates into DIP coordinates for Chrome --force-device-scale-factor."""
+    s = scale if scale and scale > 0 else 1.0
+    return (
+        int(round(x / s)),
+        int(round(y / s)),
+        int(round(width / s)),
+        int(round(height / s)),
+    )
 
 
 def kill_profile_chrome(profile_path: Optional[Path]) -> int:
@@ -393,6 +405,89 @@ def _win32_bring_pid_tree_to_front(root_pids: set[int], keep_topmost: bool = Fal
         return False
 
 
+def _win32_set_pid_tree_rect(
+    root_pids: set[int],
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    keep_topmost: bool = True,
+    activate: bool = False,
+) -> bool:
+    if sys.platform != "win32" or not root_pids:
+        return False
+    try:
+        import ctypes
+        import ctypes.wintypes
+
+        user32 = ctypes.windll.user32
+        SW_RESTORE = 9
+        HWND_TOPMOST = -1
+        HWND_NOTOPMOST = -2
+        SWP_NOACTIVATE = 0x0010
+        SWP_SHOWWINDOW = 0x0040
+        GW_OWNER = 4
+
+        matched = []
+        WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+
+        def _enum_cb(hwnd, _lparam):
+            if not user32.IsWindowVisible(hwnd):
+                return True
+            if user32.GetWindow(hwnd, GW_OWNER):
+                return True
+            pid = ctypes.wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value in root_pids:
+                matched.append(hwnd)
+            return True
+
+        cb = WNDENUMPROC(_enum_cb)
+        user32.EnumWindows(cb, 0)
+
+        def _get_dwm_insets(hwnd) -> Tuple[int, int, int, int]:
+            try:
+                dwmapi = ctypes.windll.dwmapi
+                win_rect = ctypes.wintypes.RECT()
+                frame_rect = ctypes.wintypes.RECT()
+                DWMWA_EXTENDED_FRAME_BOUNDS = 9
+                ok_win = user32.GetWindowRect(hwnd, ctypes.byref(win_rect))
+                hr = dwmapi.DwmGetWindowAttribute(
+                    hwnd,
+                    DWMWA_EXTENDED_FRAME_BOUNDS,
+                    ctypes.byref(frame_rect),
+                    ctypes.sizeof(frame_rect),
+                )
+                if ok_win and hr == 0 and frame_rect.right > frame_rect.left and frame_rect.bottom > frame_rect.top:
+                    left_inset = max(0, min(16, frame_rect.left - win_rect.left))
+                    top_inset = max(0, min(16, frame_rect.top - win_rect.top))
+                    right_inset = max(0, min(16, win_rect.right - frame_rect.right))
+                    bottom_inset = max(0, min(16, win_rect.bottom - frame_rect.bottom))
+                    return left_inset, top_inset, right_inset, bottom_inset
+            except Exception:
+                pass
+            return 0, 0, 0, 0
+
+        z_order = HWND_TOPMOST if keep_topmost else HWND_NOTOPMOST
+        flags = SWP_SHOWWINDOW | (0 if activate else SWP_NOACTIVATE)
+        for hwnd in matched:
+            user32.ShowWindow(hwnd, SW_RESTORE)
+            left_in, top_in, right_in, bottom_in = _get_dwm_insets(hwnd)
+            user32.SetWindowPos(
+                hwnd,
+                z_order,
+                int(x - left_in),
+                int(y - top_in),
+                int(width + left_in + right_in),
+                int(height + top_in + bottom_in),
+                flags,
+            )
+        return bool(matched)
+    except Exception as e:
+        logger.debug(f"Win32 set rect error: {e}")
+        return False
+
+
 class BrowserManager:
 
     def __init__(
@@ -423,6 +518,7 @@ class BrowserManager:
         self.headless = self.window_mode == "headless"
         self.driver: Optional[uc.Chrome] = None
         self.current_profile_path: Optional[Path] = None
+        self._mini_rect: Optional[Tuple[int, int, int, int]] = None
 
     def get_profile_path(self, account_email: str) -> Optional[Path]:
         if not self.settings.persistent_profiles:
@@ -596,10 +692,13 @@ class BrowserManager:
                 self.worker_slot,
                 getattr(self.settings, "mini_window_corner", "top_left"),
                 getattr(self.settings, "mini_window_size", "medium"),
+                gap=getattr(self.settings, "mini_window_gap", 8),
             )
-            mini_rect = (mx, my, mw, mh)
-            options.add_argument(f"--window-position={mx},{my}")
-            options.add_argument(f"--window-size={mw},{mh}")
+            dip_x, dip_y, dip_w, dip_h = _mini_dock_dip_rect(mx, my, mw, mh, mscale)
+            mini_rect = (mx, my, mw, mh, dip_x, dip_y, dip_w, dip_h)
+            self._mini_rect = (mx, my, mw, mh)
+            options.add_argument(f"--window-position={dip_x},{dip_y}")
+            options.add_argument(f"--window-size={dip_w},{dip_h}")
             options.add_argument(f"--force-device-scale-factor={mscale}")
         else:
             options.add_argument("--window-size=1280,900")
@@ -685,12 +784,13 @@ class BrowserManager:
                 self.driver.implicitly_wait(10)
 
                 if mini_rect is not None:
-                    mx, my, mw, mh = mini_rect
+                    mx, my, mw, mh, dip_x, dip_y, dip_w, dip_h = mini_rect
                     try:
-                        self.driver.set_window_rect(x=mx, y=my, width=mw, height=mh)
+                        self.driver.set_window_rect(x=dip_x, y=dip_y, width=dip_w, height=dip_h)
                     except Exception:
                         pass
-                    _win32_bring_pid_tree_to_front(self._collect_chrome_pids(), keep_topmost=True)
+                    pids = self._collect_chrome_pids()
+                    _win32_set_pid_tree_rect(pids, mx, my, mw, mh, keep_topmost=True, activate=False)
 
                 return self.driver
             except Exception as e:
@@ -740,6 +840,8 @@ class BrowserManager:
             except Exception:
                 pass
             pids = self._collect_chrome_pids()
+            if self.window_mode == "mini" and self._mini_rect is not None:
+                _win32_set_pid_tree_rect(pids, *self._mini_rect, keep_topmost=True, activate=False)
             _win32_bring_pid_tree_to_front(pids, keep_topmost=(self.window_mode == "mini"))
             return True
         except Exception as e:

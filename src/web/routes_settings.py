@@ -37,6 +37,7 @@ def read_settings():
             "browser_window_mode": cfg.browser_window_mode,
             "mini_window_corner": cfg.mini_window_corner,
             "mini_window_size": cfg.mini_window_size,
+            "mini_window_gap": cfg.mini_window_gap,
             "max_concurrent_workers": cfg.max_concurrent_workers,
             "keep_awake_during_run": cfg.keep_awake_during_run,
             "auto_focus_on_challenge": cfg.auto_focus_on_challenge,
@@ -80,6 +81,8 @@ def write_settings(body: SettingsUpdateRequest):
         updates["MINI_WINDOW_CORNER"] = body.mini_window_corner
     if body.mini_window_size is not None:
         updates["MINI_WINDOW_SIZE"] = body.mini_window_size
+    if body.mini_window_gap is not None:
+        updates["MINI_WINDOW_GAP"] = str(body.mini_window_gap)
     if body.max_concurrent_workers is not None:
         updates["MAX_CONCURRENT_WORKERS"] = str(body.max_concurrent_workers)
     if body.keep_awake_during_run is not None:

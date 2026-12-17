@@ -96,6 +96,7 @@ class SettingsUpdateRequest(BaseModel):
     browser_window_mode: Optional[str] = None
     mini_window_corner: Optional[str] = None
     mini_window_size: Optional[str] = None
+    mini_window_gap: Optional[int] = Field(default=None, ge=0, le=48)
     max_concurrent_workers: Optional[int] = Field(default=None, ge=1, le=10)
     keep_awake_during_run: Optional[bool] = None
     auto_focus_on_challenge: Optional[bool] = None

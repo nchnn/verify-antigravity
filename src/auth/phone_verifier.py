@@ -66,17 +66,195 @@ class PhoneValidationHandler:
 
         return fixed
 
+    def is_qr_code_page(self) -> bool:
+        if not self.driver:
+            return False
+        try:
+            current_url = (self.driver.current_url or "").lower()
+            page_src = (self.driver.page_source or "").lower()
+            return (
+                "challenge/iap/qrcode" in current_url
+                or "idvanyphonechallengeqrcode" in page_src
+                or "scan the qr code" in page_src
+            )
+        except Exception:
+            return False
+
+    def scroll_qr_into_view(self) -> bool:
+        if not self.driver or not self.is_qr_code_page():
+            return False
+        try:
+            probe_script = """
+                function findFab(root) {
+                    var els = root.querySelectorAll("button, [role='button']");
+                    for (var i = 0; i < els.length; i++) {
+                        var el = els[i];
+                        var st = window.getComputedStyle(el);
+                        if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+                        var r = el.getBoundingClientRect();
+                        var txt = (el.innerText || "").trim();
+                        var cx = (r.left + r.right) / 2;
+                        if (
+                            txt === "" &&
+                            r.width >= 24 && r.width <= 72 &&
+                            r.height >= 24 && r.height <= 72 &&
+                            Math.abs(r.width - r.height) <= 14 &&
+                            r.bottom >= window.innerHeight * 0.65 &&
+                            Math.abs(cx - window.innerWidth / 2) <= 100
+                        ) {
+                            return el;
+                        }
+                    }
+                    var all = root.querySelectorAll("*");
+                    for (var j = 0; j < all.length; j++) {
+                        if (all[j].shadowRoot) {
+                            var found = findFab(all[j].shadowRoot);
+                            if (found) return found;
+                        }
+                    }
+                    return null;
+                }
+
+                var fab = findFab(document);
+                var fabCenter = null;
+                var clickedFab = false;
+                if (fab) {
+                    var fr = fab.getBoundingClientRect();
+                    fabCenter = [Math.round((fr.left + fr.right) / 2), Math.round((fr.top + fr.bottom) / 2)];
+                    try {
+                        fab.click();
+                        clickedFab = true;
+                    } catch (e) {}
+                }
+                return {
+                    vw: window.innerWidth || 440,
+                    vh: window.innerHeight || 540,
+                    clicked_fab: clickedFab,
+                    fab_center: fabCenter
+                };
+            """
+            probe = self.driver.execute_script(probe_script) or {}
+            vw = int(probe.get("vw") or 440)
+            vh = int(probe.get("vh") or 540)
+            clicked_fab = bool(probe.get("clicked_fab"))
+            fab_center = probe.get("fab_center")
+
+            cx = max(50, vw // 2)
+            cy = max(50, vh // 2)
+            cdp_wheeled = False
+
+            if hasattr(self.driver, "execute_cdp_cmd"):
+                if isinstance(fab_center, (list, tuple)) and len(fab_center) == 2:
+                    try:
+                        fx, fy = int(fab_center[0]), int(fab_center[1])
+                        self.driver.execute_cdp_cmd(
+                            "Input.dispatchMouseEvent",
+                            {"type": "mousePressed", "x": fx, "y": fy, "button": "left", "clickCount": 1},
+                        )
+                        self.driver.execute_cdp_cmd(
+                            "Input.dispatchMouseEvent",
+                            {"type": "mouseReleased", "x": fx, "y": fy, "button": "left", "clickCount": 1},
+                        )
+                        clicked_fab = True
+                    except Exception:
+                        pass
+
+                for _ in range(2):
+                    try:
+                        self.driver.execute_cdp_cmd(
+                            "Input.dispatchMouseEvent",
+                            {
+                                "type": "mouseWheel",
+                                "x": cx,
+                                "y": cy,
+                                "deltaX": 0,
+                                "deltaY": 280,
+                            },
+                        )
+                        cdp_wheeled = True
+                        time.sleep(0.15)
+                    except Exception:
+                        break
+
+            if not cdp_wheeled:
+                try:
+                    self.driver.execute_script(
+                        """
+                        window.scrollBy(0, 420);
+                        var all = document.querySelectorAll('main, c-wiz, section, div');
+                        for (var i = 0; i < all.length; i++) {
+                            if (all[i].scrollHeight > all[i].clientHeight + 20) {
+                                all[i].scrollTop = all[i].scrollHeight;
+                            }
+                        }
+                        """
+                    )
+                except Exception:
+                    pass
+
+            time.sleep(0.15)
+            verify_script = """
+                function hasFab(root) {
+                    var els = root.querySelectorAll("button, [role='button']");
+                    for (var i = 0; i < els.length; i++) {
+                        var el = els[i];
+                        var st = window.getComputedStyle(el);
+                        if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+                        var r = el.getBoundingClientRect();
+                        var txt = (el.innerText || "").trim();
+                        var cx = (r.left + r.right) / 2;
+                        if (
+                            txt === "" &&
+                            r.width >= 24 && r.width <= 72 &&
+                            r.height >= 24 && r.height <= 72 &&
+                            Math.abs(r.width - r.height) <= 14 &&
+                            r.bottom >= window.innerHeight * 0.65 &&
+                            Math.abs(cx - window.innerWidth / 2) <= 100
+                        ) {
+                            return true;
+                        }
+                    }
+                    var all = root.querySelectorAll("*");
+                    for (var j = 0; j < all.length; j++) {
+                        if (all[j].shadowRoot && hasFab(all[j].shadowRoot)) return true;
+                    }
+                    return false;
+                }
+                var scrolled = (window.scrollY || window.pageYOffset || 0) > 10;
+                if (!scrolled) {
+                    var blocks = document.querySelectorAll("*");
+                    for (var k = 0; k < blocks.length; k++) {
+                        if (blocks[k].scrollTop > 10) {
+                            scrolled = true;
+                            break;
+                        }
+                    }
+                }
+                return {
+                    fab_still_visible: hasFab(document),
+                    scrolled: scrolled
+                };
+            """
+            verify = self.driver.execute_script(verify_script) or {}
+            fab_still_visible = bool(verify.get("fab_still_visible"))
+            scrolled = bool(verify.get("scrolled"))
+
+            if not fab_still_visible and (cdp_wheeled or clicked_fab or scrolled):
+                logger.info("Auto-scrolled QR verification page into view")
+                return True
+            return False
+        except Exception as e:
+            logger.debug(f"QR auto-scroll error: {e}")
+            return False
+
     def extract_qr_challenge(self) -> Optional[Dict[str, str]]:
         if not self.driver:
             return None
 
         try:
-            current_url = (self.driver.current_url or "").lower()
-            page_src = self.driver.page_source or ""
-
-            is_qr_page = "challenge/iap/qrcode" in current_url or "idvanyphonechallengeqrcode" in page_src
-            if not is_qr_page:
+            if not self.is_qr_code_page():
                 return None
+            page_src = self.driver.page_source or ""
 
             details: Dict[str, str] = {
                 "type": "qr_code",
@@ -86,7 +264,7 @@ class PhoneValidationHandler:
             }
 
             qr_imgs = self.driver.find_elements(
-                By.CSS_SELECTOR, "img[alt*='QR code'], img.pSHvwe, img[src^='data:image/png']"
+                By.CSS_SELECTOR, "img[alt*='QR code'], img.pSHvwe, img[src^='data:image']"
             )
             for img in qr_imgs:
                 src = img.get_attribute("src") or ""
@@ -290,6 +468,8 @@ class PhoneValidationHandler:
         selection_click_attempts = 0
         last_selection_click_at = 0.0
         logged_selection_fallback = False
+        scrolled_qr_url = None
+        qr_scroll_attempts = 0
 
         while time.time() - start_time < wait_seconds:
             try:
@@ -328,6 +508,12 @@ class PhoneValidationHandler:
                         continue
 
                 self.handle_phone_number_input(account)
+
+                if self.is_qr_code_page() and scrolled_qr_url != current_url and qr_scroll_attempts < 3:
+                    qr_scroll_attempts += 1
+                    if self.scroll_qr_into_view():
+                        scrolled_qr_url = current_url
+                        qr_scroll_attempts = 0
 
                 qr_info = self.extract_qr_challenge()
                 if qr_info:
